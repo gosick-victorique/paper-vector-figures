@@ -44,7 +44,7 @@ export async function runAgent({task,dir,config,signal,onEvent,onUsage=()=>{},sk
  await fs.writeFile(path.join(dir,'system-instructions.md'),prepared.instructions);
  const autonomous=task.executionMode==='autonomous'&&task.taskType!=='ask';
  if(autonomous&&(!toolHost||!draft))throw Error('自主草稿工具未初始化');
- const toolConfig=autonomous?{mcp_servers:{figure:{command:process.execPath,args:[fileURLToPath(new URL('./mcp-stdio.mjs',import.meta.url))],env:{FIGURE_TOOL_URL:toolHost.url,FIGURE_TOOL_TOKEN:toolHost.token,ELECTRON_RUN_AS_NODE:'1'},startup_timeout_sec:20,tool_timeout_sec:90}}}:{};
+ const toolConfig=autonomous?{mcp_servers:{figure:{command:process.execPath,args:[fileURLToPath(new URL('./mcp-stdio.mjs',import.meta.url))],env:{FIGURE_TOOL_URL:toolHost.url,FIGURE_TOOL_TOKEN:toolHost.token,ELECTRON_RUN_AS_NODE:'1'},startup_timeout_sec:20,tool_timeout_sec:120}}}:{};
  const codex=new CodexClient({apiKey:config.apiKey,env,config:{...providerConfig(config.baseUrl),...toolConfig,developer_instructions:prepared.instructions}});
  const thread=codex.startThread({model:config.model,...reasoningOptions(config),workingDirectory:dir,skipGitRepoCheck:true,sandboxMode:'read-only',approvalPolicy:'never',webSearchMode:'disabled',networkAccessEnabled:false});
  const asking=task.taskType==='ask';

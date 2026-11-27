@@ -1,7 +1,7 @@
 (()=>{
  'use strict';
  const B=FigureBoard,dialog=document.createElement('dialog');dialog.id='figure-review-dialog';dialog.setAttribute('aria-labelledby','figure-review-title');
- dialog.innerHTML='<header><h2 id="figure-review-title">检查图稿</h2><button id="figure-review-close" aria-label="关闭图稿检查">关闭</button></header><p class="review-description">检查越界、小字号、文字重叠、对比度、过长说明文字、过多公式，以及绑定连线的交叉、共线和穿越图文。穿越按包围框估算，共用分支可能是有意设计。自由曲线、位图内容及论文机制需另行核对。</p><p id="figure-review-status" role="status"></p><ul id="figure-review-issues" class="figure-review-issues"></ul><footer><button id="figure-review-refresh">重新检查</button></footer>';
+ dialog.innerHTML='<header><h2 id="figure-review-title">检查图稿</h2><button id="figure-review-close" aria-label="关闭图稿检查">关闭</button></header><p class="review-description">检查越界、小字号、文字重叠、对比度、过长说明文字、PPT式解说短语、全图文字过密、过多公式、过长折线与连线占比过大，以及绑定连线的交叉、共线和穿越图文。穿越按包围框估算，共用分支可能是有意设计。自由曲线、位图内容及论文机制需另行核对。</p><p id="figure-review-status" role="status"></p><ul id="figure-review-issues" class="figure-review-issues"></ul><footer><button id="figure-review-refresh">重新检查</button></footer>';
  document.body.append(dialog);const $=s=>dialog.querySelector(s);let sequence=0;
  const open=document.createElement('button');open.id='figure-review-open';open.textContent='检查图稿…';document.querySelector('.project-files').append(open);
  function renderList(container,report,{locate}={}){

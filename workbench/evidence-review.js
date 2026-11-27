@@ -5,10 +5,10 @@
  const button=document.createElement('button');button.id='evidence-review-open';button.textContent='独立评审与证据…';document.querySelector('.project-files').append(button);
  const section=document.createElement('details');section.id='agent-independent-review';section.hidden=true;section.innerHTML='<summary id="agent-independent-summary">独立评审与证据</summary><div id="agent-independent-content"></div>';document.querySelector('#agent-summary').after(section);
  function node(tag,text){const el=document.createElement(tag);el.textContent=text;return el;}
- function summary(review){return !review?'未运行独立评审':review.status==='running'?`独立评审进行中 · ${review.reports.length}/4`:review.status!=='completed'?'独立评审未完成':review.verdict==='revise'?`独立评审要求修订 · ${review.blockers} 项阻断问题`:'四项独立评审已通过';}
+ function summary(review,escalated=false){const total=review?.reports?.length>2?4:2;return !review?'未运行独立评审':review.status==='running'?`独立评审进行中 · ${review.reports.length}/${total}`:review.status!=='completed'?'独立评审未完成':review.verdict==='revise'?(escalated?`独立评审轮次已用尽 · 保留 ${review.blockers} 项阻断问题待人工核对`:`独立评审要求修订 · ${review.blockers} 项阻断问题`):total===4?'四项独立评审已通过':'两项独立评审已通过';}
  function render(container,record,{locate}={}){
   container.replaceChildren();const review=record?.review||record;if(!review?.reports){container.append(node('p','此画板尚无独立评审记录。'));return;}
-  container.append(node('p',summary(review)+` · 草稿 v${review.revision}`),node('p','四个独立会话使用当前配置的模型。引文匹配表示可追溯，仍需判断图中含义是否得到原文支持。'));
+  container.append(node('p',summary(review,!!record?.escalated)+` · 草稿 v${review.revision}`),node('p',(review.reports.length>2?'四个独立会话':'两个正交独立会话')+'使用当前配置的模型。引文匹配表示可追溯，仍需判断图中含义是否得到原文支持。'));
   if(review.exportCheck){const check=review.exportCheck;container.append(node('p',check.status==='verified'?`导出复核：SVG / PDF 已生成，PDF 已重新渲染 · ${check.widthMm.toFixed(1)} × ${check.heightMm.toFixed(1)} mm`:'导出复核未完成：'+check.error));}
   if(review.media?.length)container.append(node('p',`评审图像：整图及 ${review.media.length} 张局部或导出预览。`));
   if(record?.dataChecks){const checks=record.dataChecks;container.append(node('h3',`表格数据核验 · ${checks.matched}/${checks.total} 项逐值一致`));for(const check of checks.results){const subject=record.coverage?.required.find(s=>s.id===check.objectId),p=node('p',(subject?.name||check.objectId)+' · '+({matched:`引用表格与图表数据一致（${check.cells} 个单元格）`,mismatch:'数据不一致',unverified:'未逐值核验',missing:'缺少数据映射',invalid:'映射无效'}[check.status]));if(check.reason)p.append(node('span','：'+check.reason));location(p,[check.objectId]);container.append(p);}container.append(node('p','逐值核验针对数据和表头；轴标签含义、渲染标记及科学解释仍需核对。'));}
@@ -30,7 +30,7 @@
  }
  let previewUrl;
  function result(record,source,submitted,changes){
-  section.hidden=!record;if(!record)return;section.open=true;document.getElementById('agent-independent-summary').textContent=summary(record.review);
+  section.hidden=!record;if(!record)return;section.open=true;document.getElementById('agent-independent-summary').textContent=summary(record.review,!!record.escalated);
   const next={nodes:structuredClone(submitted.scene)};for(const change of changes||[])if(change.node)next.nodes[change.id]=change.node;else delete next.nodes[change.id];
   render(document.getElementById('agent-independent-content'),record,{locate:ids=>{
    const boxes=ids.filter(id=>next.nodes[id]).map(id=>FigureModel.bounds(next,id));if(!boxes.length)return;const b=FigureModel.union(boxes),doc=new DOMParser().parseFromString(source,'image/svg+xml'),svg=doc.documentElement;svg.setAttribute('viewBox',[b.x-20,b.y-20,b.w+40,b.h+40].join(' '));svg.setAttribute('width','1000');svg.setAttribute('height','700');
@@ -39,7 +39,7 @@
  }
  button.onclick=async()=>{
   const state=B.getState(),record=state.reviewRecord,status=document.getElementById('evidence-review-status');status.textContent=record?'正在核对记录版本…':'尚无评审记录；请在自主绘图中开启独立评审。';render(document.getElementById('evidence-review-content'),record,{locate:ids=>{dialog.close();B.locate(ids);}});dialog.showModal();if(!record)return;
-  const sceneBasis=FigurePatch.revision(state),paperBasis=state.document?.content||'',[scene,paper]=await Promise.all([hash(sceneBasis),hash(paperBasis)]),current=B.getState();status.textContent=scene===record.sceneHash&&paper===record.paperDigest&&sceneBasis===FigurePatch.revision(current)&&paperBasis===(current.document?.content||'')?'记录对应当前图稿与正文。':'图稿或正文已变化：以下是历史评审，不能视为当前版本已通过。';
+  const sceneBasis=FigurePatch.revision(state),paperBasis=state.document?.content||'',[scene,paper]=await Promise.all([hash(sceneBasis),hash(paperBasis)]),current=B.getState();status.textContent=scene===record.sceneHash&&paper===record.paperDigest&&sceneBasis===FigurePatch.revision(current)&&paperBasis===(current.document?.content||'')?(record.review?.verdict==='revise'?`记录对应当前图稿与正文，但独立评审保留 ${record.review.blockers} 项阻断问题（人工采纳）。`:'记录对应当前图稿与正文。'):'图稿或正文已变化：以下是历史评审，不能视为当前版本已通过。';
  };
  window.FigureEvidenceReview={render,result,summary,clear(){section.hidden=true;document.getElementById('agent-independent-content').replaceChildren();if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}},progress(review){section.hidden=false;document.getElementById('agent-independent-summary').textContent=summary(review);render(document.getElementById('agent-independent-content'),review);}};
 })();

@@ -43,7 +43,7 @@
  }
  function prune(state,bindings){return Object.fromEntries(Object.entries(bindings).filter(([id])=>own(state.nodes,id)));}
  function validateRecord(record){
-  if(!record||![1,2].includes(record.schema)||!Number.isSafeInteger(record.revision)||!Array.isArray(record.sources)||record.sources.length>4000||!record.bindings||Array.isArray(record.bindings)||!record.coverage||!record.review||!Array.isArray(record.review.reports)||record.review.reports.length!==4||!Array.isArray(record.history)||record.history.length>3)throw Error('证据评审记录格式无效');
+  if(!record||![1,2].includes(record.schema)||!Number.isSafeInteger(record.revision)||!Array.isArray(record.sources)||record.sources.length>4000||!record.bindings||Array.isArray(record.bindings)||!record.coverage||!record.review||!Array.isArray(record.review.reports)||![2,4].includes(record.review.reports.length)||!Array.isArray(record.history)||record.history.length>3||(record.escalated!==undefined&&typeof record.escalated!=='boolean'))throw Error('证据评审记录格式无效');
   for(const key of ['sceneHash','paperDigest','sourceDigest'])if(!/^[a-f0-9]{64}$/.test(record[key]))throw Error('评审版本标识无效');
   if(record.schema===2){const checks=record.dataChecks;if(!checks||!Array.isArray(checks.results)||checks.results.length>5000||checks.total!==checks.results.length||!Number.isInteger(checks.matched)||checks.matched<0||checks.matched>checks.total||!Array.isArray(checks.issues)||checks.issues.length>5000||checks.results.some(r=>!r||typeof r.objectId!=='string'||!['matched','mismatch','unverified','missing','invalid'].includes(r.status))||checks.issues.some(i=>!i||typeof i.objectId!=='string'||!['error','warning'].includes(i.severity)||typeof i.message!=='string'))throw Error('数据核验记录无效');}
   const sourceMap=new Map();for(const source of record.sources){if(!source||typeof source.id!=='string'||sourceMap.has(source.id)||typeof source.text!=='string'||source.text.length>1800||!Number.isInteger(source.start)||source.start<0||source.end!==source.start+source.text.length)throw Error('评审来源记录无效');sourceMap.set(source.id,source);}
@@ -64,7 +64,9 @@
  }
  function validateCommit(record,state,task){
   validateRecord(record);const review=record.review;
-  if(review.status!=='completed'||review.verdict!=='pass'||review.revision!==record.revision||new Set(review.reports.map(r=>r.role)).size!==4||review.reports.some(r=>!['scientific','structure','readability','editability'].includes(r.role)||r.report.findings.some(f=>f.severity==='blocker')))throw Error('当前结果未通过独立评审');
+  const maxRounds=Math.min(3,Math.max(1,Math.trunc(Number(task?.budget?.reviewRounds)||3))),escalated=record.escalated===true&&record.history.length>=maxRounds&&review.verdict==='revise'&&review.exportCheck?.status!=='failed';
+  const roleSet=new Set(review.reports.map(r=>r.role)),validRoles=review.reports.length===2&&['scientific','visual_editorial'].every(k=>roleSet.has(k))||review.reports.length===4&&['scientific','structure','readability','editability'].every(k=>roleSet.has(k));
+  if(review.status!=='completed'||(review.verdict!=='pass'&&!escalated)||review.revision!==record.revision||!validRoles||review.reports.some(r=>r.report.findings.some(f=>f.severity==='blocker')&&!escalated))throw Error('当前结果未通过独立评审');
   if(JSON.stringify(record.sources)!==JSON.stringify(sources(task)))throw Error('评审来源与本次任务不一致');
   const values=Object.values(record.bindings);let verified={};for(let i=0;i<values.length;i+=100)verified=bind(state,task,record.sources,verified,values.slice(i,i+100));const status=coverage(state,task,verified);if(status.missing.length||status.unresolved.length||coverage(state,task,record.bindings).stale.length)throw Error('评审证据缺失或与结果不一致');if(record.schema===2&&dataChecks(state,task,verified).issues.some(i=>i.severity==='error'))throw Error('图表数据未通过来源核验');return record;
  }

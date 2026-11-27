@@ -19,7 +19,7 @@
  <div class="agent-actions"><button id="agent-connect">保存连接</button><button id="agent-disconnect">清除 Key</button></div><p id="agent-config-message" class="agent-feedback" role="status"></p></details>
  <label for="agent-task-type">任务</label><select id="agent-task-type"><option value="generate">生成图片</option><option value="edit">修改选区</option></select><p id="agent-scope" class="agent-meta"></p>
  <label for="agent-execution-mode">执行方式</label><select id="agent-execution-mode"><option value="quick">快速编辑 · 一次生成</option><option value="autonomous">自主绘图 · 观察与修订</option></select><p class="agent-help">自主模式会在独立草稿中使用素材、连线、图表、公式和排版工具，完成后一次应用。</p>
- <div id="agent-review-options" hidden><label><input id="agent-independent" type="checkbox" checked style="width:auto"> 论文证据与独立评审</label><p class="agent-help">生成初版或指定大修时开启，常规后续修改默认不调用。每轮由四个独立会话检查，最多三轮，会增加模型调用和耗时。</p></div>
+ <div id="agent-review-options" hidden><label><input id="agent-independent" type="checkbox" checked style="width:auto"> 论文证据与独立评审</label><p class="agent-help">生成初版或指定大修时开启，常规后续修改默认不调用。每轮由两个正交独立会话并行检查，最多三轮，会增加模型调用和耗时。</p></div>
  <details id="agent-budget"><summary>任务预算</summary><label>每次执行分钟数<input id="agent-budget-minutes" type="number" min="2" max="30" value="15"></label><label>每次执行工具调用上限<input id="agent-budget-calls" type="number" min="20" max="400" value="160"></label><label>整个任务评审轮数上限<input id="agent-budget-rounds" type="number" min="1" max="3" value="3"></label><p class="agent-help">从草稿继续会重新计算本次时间和工具额度，保留已有评审轮数。此预算不等同于费用上限。</p></details>
  <div id="agent-edit-options"><label for="agent-edit-mode">修改方式</label><select id="agent-edit-mode"><option value="redraw">局部重绘</option><option value="appearance">只改外观</option><option value="layout">重新排布</option></select><p id="agent-mode-help" class="agent-help">选区重绘</p><label><input id="agent-preserve-labels" type="checkbox" checked style="width:auto"> 保留文字</label></div><label for="agent-instruction" id="agent-instruction-label">提示词</label><textarea id="agent-instruction" rows="4" placeholder="输入修改意见"></textarea>
  <details id="agent-paper-details" open><summary>文档内容</summary><label for="agent-purpose">图片类型</label><input id="agent-purpose"><label for="agent-paper-title">标题（可选）</label><input id="agent-paper-title"><label for="agent-paper">正文</label><textarea id="agent-paper" rows="9" placeholder="粘贴论文正文或方法描述"></textarea><label for="agent-paper-file">导入 PDF / TXT / Markdown</label><input id="agent-paper-file" type="file" accept=".pdf,.txt,.md,.markdown"></details>
@@ -113,7 +113,8 @@
   const assessment=submitted?B.assessAdoption(submitted):{ok:false,reason:'缺少原始任务，请重新提交'};job.adoptionConflict=assessment.ok?null:assessment.reason;buttons();
   $('#agent-review-note').textContent=`${job.operations?.length||0} 项修改`+(job.totalUsage?` · 设计与评审用量：${job.totalUsage.input_tokens} 输入 / ${job.totalUsage.output_tokens} 输出 token`:'')+(assessment.rebased?' · '+assessment.reason:'');
   if(!assessment.ok)status(assessment.reason+'。结果可预览或下载。',true);
-  else if(job.draft?.dossier?.dataChecks?.issues.length)status('部分图表数据尚未逐值核验，请核对来源后应用');
+  else if(job.draft?.dossier?.review?.verdict==='revise'||job.draft?.dossier?.escalated)status('独立评审轮次已用尽且仍有阻断项，请人工核对报告与预览后决定是否应用',true);
+   else if(job.draft?.dossier?.dataChecks?.issues.length)status('部分图表数据尚未逐值核验，请核对来源后应用');
   else if(job.draft?.dossier?.review.reports.some(r=>r.report.findings.some(f=>f.severity==='warning')))status('独立评审保留了提醒项，请核对后应用');
   else if(needsReview)status('结果有待核对项，请查看图稿检查和预览后应用');
   else if(assessment.rebased)status('未选区域有新修改，请核对结果后应用');

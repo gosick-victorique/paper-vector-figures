@@ -25,7 +25,7 @@ import {createConfigStore} from './config-store.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 export const hash=s=>createHash('sha256').update(s).digest('hex');
 export function createWorkbenchServer({runner=runAgent,jobsDir=path.join(root,'.agent-jobs'),configStore=null,runtimeFactory=createBrowserRuntime,reviewer=runReviewer}={}){
- const token=randomBytes(32).toString('hex'),jobs=new Map(),questions=new Set(),executions=new Map();
+ const token=randomBytes(32).toString('hex'),jobs=new Map(),questions=new Set(),executions=new Map(),lifecycles=new Set();
  let config={apiKey:process.env.OPENAI_API_KEY||'',baseUrl:process.env.OPENAI_BASE_URL||'https://api.openai.com/v1',model:process.env.FIGURE_MODEL||'',reasoningEffort:'auto'};
  let configWarning='';const initialized=configStore?configStore.load().then(c=>{if(c)config={...c,reasoningEffort:normalizeReasoning(c.reasoningEffort??'auto')};}).catch(()=>{configWarning='无法解密已保存配置，请重新填写并保存连接';}):Promise.resolve();
  const ready=()=>!!(config.apiKey&&config.model);
@@ -34,10 +34,11 @@ export function createWorkbenchServer({runner=runAgent,jobsDir=path.join(root,'.
  function save(j){const target=path.join(j.dir,'status.json'),data=JSON.stringify(publicJob(j),null,2),operation=(j.saveTail||Promise.resolve()).then(async()=>{await fs.writeFile(target+'.tmp',data);await fs.rename(target+'.tmp',target);});j.saveTail=operation.catch(()=>{});return operation;}
  const usageSum=items=>{const total={input_tokens:0,output_tokens:0,cached_input_tokens:0};for(const usage of items.filter(Boolean))for(const key of Object.keys(total))total[key]+=Number(usage[key])||0;return total;};
  function update(j,status,message){j.status=status;j.message=message;j.updatedAt=new Date().toISOString();j.events.push({at:j.updatedAt,message});j.events=j.events.slice(-50);}
- function launch(j,cfg,resume=false){const pending=execute(j,cfg,resume);executions.set(j.id,pending);void pending.finally(()=>executions.delete(j.id));}
+ function launch(j,cfg,resume=false){const pending=execute(j,cfg,resume);executions.set(j.id,pending);lifecycles.add(pending);void pending.finally(()=>{executions.delete(j.id);lifecycles.delete(j.id);lifecycles.delete(pending);});}
  async function execute(j,cfg,resume=false){
-  let draft,toolHost,runtime,reviews;
+  let draft,toolHost,runtime,reviews,cleaned=false;
   const budget=taskBudget(j.task.budget),timer=setTimeout(()=>j.controller.abort(new Error(`本次执行超过 ${budget.minutes} 分钟，可从草稿继续`)),budget.minutes*60*1000);
+  const cleanup=async()=>{if(cleaned)return;cleaned=true;clearTimeout(timer);await reviews?.close().catch(()=>{});await toolHost?.close().catch(()=>{});await runtime?.close().catch(()=>{});const unique=new Map();for(const report of reviews?.all().flatMap(r=>r.reports)||[])if(report.usage)unique.set(report.threadId||report.role+report.instructionsHash,report.usage);j.totalUsage=usageSum([j.designerUsage,...unique.values()]);};
   try{
    await initialized;
    update(j,'running',j.task.taskType==='generate'?'读取生成 skill 与准备图像':'准备选区修改与图像');await save(j);
@@ -48,7 +49,7 @@ export function createWorkbenchServer({runner=runAgent,jobsDir=path.join(root,'.
    if(j.task.executionMode==='autonomous'){
     runtime=await runtimeFactory({url:`http://127.0.0.1:${server.address().port}`,signal:j.controller.signal});
     const labels={repair_connections:'尝试修复连线',analyze_graph:'分析连接关系',layout_graph:'按流程排版',check_evidence:'核验图表数据',get_scene:'读取画板',get_evidence:'读取原文证据',bind_evidence:'关联证据',review_figure:'开始独立评审',get_review:'读取评审意见',search_assets:'检索素材',preview_asset:'预览素材',insert_asset:'插入素材',create_component:'绘制组件',apply_ops:'修改图元',save_chart:'编辑图表',save_equation:'编辑公式',connect_objects:'连接模块',arrange_objects:'调整排版',remove_objects:'移除对象',render_region:'观察图稿',measure_objects:'测量对象',check_figure:'检查图稿',checkpoint:'保存检查点',rollback:'回滚草稿',commit:'提交草稿'};
-    if(j.task.reviewPolicy==='independent')reviews=createReviewCoordinator({dir:j.dir,config:cfg,signal:j.controller.signal,reviewer,maxRounds:budget.reviewRounds,onEvent:round=>{j.review=round;if(j.status==='running')update(j,'running',`独立评审 · ${round.reports.length}/4 · ${round.verdict==='revise'?'需要修订':round.verdict==='pass'?'通过':round.status==='failed'?'未完成':'检查中'}`);}});
+    if(j.task.reviewPolicy==='independent')reviews=createReviewCoordinator({dir:j.dir,config:cfg,signal:j.controller.signal,reviewer,maxRounds:budget.reviewRounds,onEvent:round=>{j.review=round;const total=round.reports.length>2?4:2;if(j.status==='running')update(j,'running',`独立评审 · ${round.reports.length}/${total} · ${round.verdict==='revise'?'需要修订':round.verdict==='pass'?'通过':round.status==='failed'?'未完成':'检查中'}`);}});
     if(resume)await reviews?.restore();
     draft=await createDraftSession({task:j.task,dir:j.dir,runtime,reviews,resume,signal:j.controller.signal,onEvent:event=>{j.progress=event;if(j.status==='running')update(j,'running',`草稿 v${event.revision} · ${labels[event.tool]||event.tool}`);}});
     j.recoverable=true;if(resume)await runtime.render(draft.render(),{path:path.join(j.dir,'draft-preview.png')});
@@ -65,9 +66,9 @@ export function createWorkbenchServer({runner=runAgent,jobsDir=path.join(root,'.
    if(j.controller.signal.aborted)throw j.controller.signal.reason;
    await fs.writeFile(path.join(j.dir,'after.svg'),after);
    j.result=result;j.usage=usage;j.recoverable=false;
-   update(j,'completed',result.operations.length?'新版本已就绪，等待查看与采纳':'Agent 未作修改，请查看说明');await save(j);
-  }catch(e){if(j.status!=='cancelled'){j.error=safeError(e,cfg.apiKey);update(j,'failed',j.error);}await save(j).catch(()=>{});}
-  finally{clearTimeout(timer);await reviews?.close().catch(()=>{});await toolHost?.close().catch(()=>{});await runtime?.close().catch(()=>{});const unique=new Map();for(const report of reviews?.all().flatMap(r=>r.reports)||[])if(report.usage)unique.set(report.threadId||report.role+report.instructionsHash,report.usage);j.totalUsage=usageSum([j.designerUsage,...unique.values()]);await save(j).catch(()=>{});}
+   await cleanup();executions.delete(j.id);update(j,'completed',result.operations.length?'新版本已就绪，等待查看与采纳':'Agent 未作修改，请查看说明');await save(j);
+  }catch(e){await cleanup();executions.delete(j.id);if(j.status!=='cancelled'){j.error=safeError(e,cfg.apiKey);update(j,'failed',j.error);}await save(j).catch(()=>{});}
+  finally{await cleanup();executions.delete(j.id);await save(j).catch(()=>{});}
  }
  async function body(req,limit=18000000){let size=0,b=[];for await(const chunk of req){size+=chunk.length;if(size>limit)throw Error('请求超过 '+Math.round(limit/1024/1024)+' MB');b.push(chunk);}return JSON.parse(Buffer.concat(b).toString('utf8'));}
  const server=http.createServer(async(req,res)=>{
@@ -193,7 +194,7 @@ export function createWorkbenchServer({runner=runAgent,jobsDir=path.join(root,'.
    const content=await fs.readFile(file);res.writeHead(200,{'Content-Type':types[ext],'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'"});res.end(req.method==='HEAD'?undefined:content);
   }catch(e){if(!res.headersSent)json(e.code==='ENOENT'?404:400,{error:safeError(e)});else res.end();}
  });
- return {server,jobs,close:async()=>{for(const controller of questions)controller.abort();for(const j of jobs.values())j.controller?.abort();await Promise.allSettled([...executions.values()]);return new Promise(resolve=>server.close(resolve));}};
+ return {server,jobs,close:async()=>{for(const controller of questions)controller.abort();for(const j of jobs.values())j.controller?.abort();await Promise.allSettled([...lifecycles]);return new Promise(resolve=>server.close(resolve));}};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const app=createWorkbenchServer({configStore:createConfigStore()});app.server.listen(Number(process.env.PORT)||4318,'127.0.0.1',()=>console.log(`Figure Studio: http://127.0.0.1:${app.server.address().port} (Windows encrypted credential storage)`));

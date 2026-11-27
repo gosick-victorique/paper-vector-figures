@@ -21,3 +21,20 @@ test('checks flag explanatory prose and excessive equations while allowing conci
  const grown=C.analyze({width:1200,height:740,texts:[text('prose-en',{x:10,y:10,w:400,h:30},{text:'We encode the input tokens into latent features and apply cross-attention across every spatial layer.'})]});
  assert.equal(C.regressions(bloated,grown).some(i=>i.code==='long-text'),true);
 });
+test('checks flag slide commentary badges and whole-figure text density overload',()=>{
+ const slide=C.analyze({width:1200,height:740,texts:[text('verb',{x:10,y:10,w:180,h:20},{text:'omits mid-layer delta'}),text('bullet',{x:10,y:40,w:220,h:20},{text:'Broad cover · restores +delta'}),text('caveat',{x:10,y:70,w:220,h:20},{text:'Patch Grid (Schematic 4x4 layout)'})]});
+ assert.deepEqual(slide.issues.map(i=>i.code),['slide-prose','slide-prose','slide-prose']);
+ const dense=C.analyze({width:1200,height:740,texts:Array.from({length:16},(_,i)=>text('t'+i,{x:10,y:10+i*28,w:160,h:20},{text:'Feature Token Layer'}))});
+ assert.equal(dense.issues.some(i=>i.code==='excessive-text-density'),true);
+});
+test('checks flag long multi-bend spaghetti wires and whole-figure wire dominance',()=>{
+ const wires=[
+  {id:'w1',from:'a',to:'b',box:{x:0,y:0,w:500,h:380},points:[{x:40,y:40},{x:40,y:380},{x:520,y:380},{x:520,y:60}]},
+  {id:'w2',from:'b',to:'c',box:{x:0,y:0,w:600,h:300},points:[{x:80,y:60},{x:660,y:60}]},
+  {id:'w3',from:'c',to:'d',box:{x:0,y:0,w:600,h:300},points:[{x:80,y:120},{x:660,y:120}]},
+  {id:'w4',from:'d',to:'e',box:{x:0,y:0,w:600,h:300},points:[{x:80,y:180},{x:660,y:180}]}
+ ];
+ const report=C.analyze({width:1200,height:740,connections:wires});
+ assert.equal(report.issues.some(i=>i.code==='spaghetti-wire'&&i.ids[0]==='w1'),true);
+ assert.equal(report.issues.some(i=>i.code==='wire-dominance'),true);
+});

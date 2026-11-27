@@ -65,16 +65,19 @@ export async function createDraftSession({task,dir,runtime,signal,onEvent=()=>{}
    const offset=Math.max(0,args.offset||0),limit=Math.min(30,Math.max(1,args.limit||10)),q=String(args.query||'').toLowerCase(),found=sources.filter(s=>(!args.ids||args.ids.includes(s.id))&&(!q||s.text.toLowerCase().includes(q)));
    result={sourceDigest,sources:found.slice(offset,offset+limit),total:found.length,nextOffset:offset+limit<found.length?offset+limit:null,bindings:Object.values(bindings).map(({fingerprint,...record})=>record),coverage:Evidence.coverage(state,task,bindings),dataChecks:Evidence.dataChecks(state,task,bindings),reviewPolicy:independent?'independent':'none'};
   }else if(name==='bind_evidence'){
-   bindings=Evidence.bind(state,task,sources,bindings,args.bindings);revision++;result={bound:args.bindings.map(r=>r.objectId),coverage:Evidence.coverage(state,task,bindings),dataChecks:Evidence.dataChecks(state,task,bindings)};
+   const wasRendered=rendered===revision,wasChecked=checked===revision;
+   bindings=Evidence.bind(state,task,sources,bindings,args.bindings);revision++;
+   if(wasRendered)rendered=revision;if(wasChecked)checked=revision;
+   result={bound:args.bindings.map(r=>r.objectId),coverage:Evidence.coverage(state,task,bindings),dataChecks:Evidence.dataChecks(state,task,bindings),visualChecksPreserved:wasRendered&&wasChecked};
   }else if(name==='review_figure'){
    if(!independent||!reviews)throw Error('本次任务未启用独立评审');if(rendered!==revision||checked!==revision)throw Error('评审前请 render_region 整图观察并 check_figure');
    const coverage=Evidence.coverage(state,task,bindings);if(coverage.missing.length||coverage.unresolved.length||coverage.stale.length)throw Error('评审前请补齐、确认或更新证据：'+[...coverage.missing,...coverage.unresolved,...coverage.stale].slice(0,20).join(', '));
    const dataChecks=Evidence.dataChecks(state,task,bindings);if(dataChecks.issues.some(i=>i.severity==='error'))throw Error('图表数据未通过来源核验，请 check_evidence：'+dataChecks.issues.filter(i=>i.severity==='error').map(i=>i.objectId+' '+i.message).slice(0,8).join('; '));
    const view=await runtime.render(source()),snapshot={revision,scene:clone(state.nodes),canvas:Model.canvas(state),palette:state.palette,purpose:task.purpose||'',taskType:task.taskType,scope:task.scope,sourceDigest,sources,bindings,coverage,dataChecks,checks:view.checks,measurement:view.measurement};
    const artifacts=await createReviewArtifacts({source:source(),canvas:snapshot.canvas,view,runtime,signal});snapshot.exportCheck=artifacts.exportCheck;snapshot.media=artifacts.images.map(({data,...item})=>item);
-   const round=await reviews.start(snapshot,view.png,artifacts);lastReviewId=round.id;result={roundId:round.id,...round};
+   const round=await reviews.start(snapshot,view.png,artifacts);lastReviewId=round.id;result={roundId:round.id,...round,roundsUsed:reviews.all().length,maxRounds:reviews.maxRounds??budget.reviewRounds};
   }else if(name==='get_review'){
-   if(!reviews)throw Error('本次任务未启用独立评审');const id=args.roundId||lastReviewId;if(!id)throw Error('请先调用 review_figure');const round=await reviews.wait(id,Math.min(10,Math.max(0,args.waitSeconds||0))*1000);result={roundId:id,...round,reviewRevision:round.revision,stale:round.revision!==revision};
+   if(!reviews)throw Error('本次任务未启用独立评审');const id=args.roundId||lastReviewId;if(!id)throw Error('请先调用 review_figure');const round=await reviews.wait(id,Math.min(60,Math.max(0,args.waitSeconds||0))*1000);result={roundId:id,...round,reviewRevision:round.revision,stale:round.revision!==revision,roundsUsed:reviews.all().length,maxRounds:reviews.maxRounds??budget.reviewRounds,roundsExhausted:!!reviews.exhausted?.()};
   }else if(name==='get_scene'){
    const limit=Math.max(1,Math.min(200,args.limit||80)),offset=Math.max(0,args.offset||0),all=Object.values(state.nodes).filter(n=>!args.ids||args.ids.includes(n.id)),nodes=all.slice(offset,offset+limit).map(n=>{const out={...n,bounds:Model.bounds(state,n.id),locked:Model.locked(state,n.id)};if(!args.includeMarkup&&out.markup){out.markupLength=out.markup.length;delete out.markup;}return out;});
    result={baseRevision:task.baseRevision,canvas:Model.canvas(state),scope:task.scope,editMode:task.editMode,preserveLabels:task.preserveLabels,reviewPolicy:independent?'independent':'none',lastReviewId,nodes:compactTask({nodes}).context.nodes,total:all.length,nextOffset:offset+nodes.length<all.length?offset+nodes.length:null,checkpoints:[...checkpoints].map(([id,v])=>({id,name:v.name,revision:v.revision}))};
@@ -97,15 +100,18 @@ export async function createDraftSession({task,dir,runtime,signal,onEvent=()=>{}
    if(typeof args.summary!=='string'||!args.summary.trim()||args.summary.length>8000||!Array.isArray(args.warnings)||args.warnings.length>30||args.warnings.some(w=>typeof w!=='string'||w.length>2000))throw Error('提交说明无效');
    if((lastChecks.issues.length||lastChecks.skipped)&&!args.warnings.length)throw Error('请在 warnings 中说明尚存检查项或无法检查的内容');
    const review=reviews?.get(lastReviewId),coverage=Evidence.coverage(state,task,bindings),dataChecks=Evidence.dataChecks(state,task,bindings);
+   let escalated=false;
    if(independent){
     if(coverage.missing.length||coverage.unresolved.length||coverage.stale.length)throw Error('证据映射缺失、待确认或已过期，请 get_evidence');
     if(dataChecks.issues.some(i=>i.severity==='error'))throw Error('图表数据未通过来源核验，请 check_evidence');
     if(dataChecks.issues.some(i=>i.severity==='warning')&&!args.warnings.length)throw Error('请说明数据尚未逐值核验的限制');
-    if(!review||review.revision!==revision||review.status!=='completed'||review.verdict!=='pass')throw Error('当前版本尚未通过独立评审，请 get_review 查看结果并修订后重新评审');
+    const maxRounds=reviews.maxRounds??budget.reviewRounds,roundsExhausted=(reviews.exhausted?reviews.exhausted():reviews.all().length>=maxRounds)&&reviews.all().length>=maxRounds&&review?.revision===revision&&review?.status==='completed'&&review?.verdict==='revise'&&review?.exportCheck?.status!=='failed';
+    if(!review||review.revision!==revision||review.status!=='completed'||(review.verdict!=='pass'&&!roundsExhausted))throw Error('当前版本尚未通过独立评审，请 get_review 查看结果并修订后重新评审');
+    if(roundsExhausted){if(!args.warnings.length)throw Error('独立评审轮次已用尽且仍有阻断项，请在 warnings 中明确说明未决问题以供人工复核');escalated=true;}
     if((coverage.illustrative.length||review.reports.some(r=>r.report.findings.some(f=>f.severity==='warning')||r.report.limitations.length))&&!args.warnings.length)throw Error('请说明示意内容及评审保留意见');
    }
    Commands.validateTransition(base,state,task,Safety.validateMarkup);const changes=Commands.diff(base,state);
-   const dossier=independent?{schema:2,revision,sourceDigest,paperDigest:digest(task.paperContent||''),sceneHash:digest(Patch.revision(state)),sources,bindings,coverage,dataChecks,review,history:reviews.all()}:null;
+   const dossier=independent?{schema:2,revision,sourceDigest,paperDigest:digest(task.paperContent||''),sceneHash:digest(Patch.revision(state)),sources,bindings,coverage,dataChecks,review,history:reviews.all(),...(escalated?{escalated:true}:{})}:null;
    committed={baseRevision:task.baseRevision,summary:args.summary,warnings:args.warnings,draft:{revision,changes,checks:lastChecks,journal:clone(journal),...(dossier?{dossier}:{})},operations:changes.map(c=>({op:c.node?(base.nodes[c.id]?'update':'insert'):'remove',id:c.id,payload:'{}'}))};result={committed:true,changedObjects:changes.length};
   }else{
    let command={...args};delete command.requestId;delete command.expectedRevision;

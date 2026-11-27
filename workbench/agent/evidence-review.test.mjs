@@ -32,7 +32,7 @@ test('independent review coordinator limits concurrency, freezes snapshots, pers
  const dir=await temp(t),{state,task}=setup(),snapshot={revision:2,scene:state.nodes,sources:Evidence.sources(task)};let active=0,peak=0,calls=0;
  const coordinator=createReviewCoordinator({dir,config:{model:'test'},reviewer:async({role,snapshot:s,dir})=>{calls++;active++;peak=Math.max(peak,active);assert.equal(s.scene['ai-module'].name,'network');s.scene['ai-module'].name=role.id;await new Promise(r=>setTimeout(r,12));active--;return{report:report(),threadId:role.id,model:'test'};}});t.after(()=>coordinator.close());
  const started=await coordinator.start(snapshot,Buffer.from('PNG'));assert.equal(started.status,'running');assert.equal((await coordinator.start(snapshot,Buffer.from('PNG'))).id,started.id);
- const complete=await coordinator.wait(started.id,1000);assert.equal(complete.status,'completed');assert.equal(complete.verdict,'pass');assert.equal(complete.reports.length,4);assert.equal(calls,4);assert.equal(peak,2);assert.equal(snapshot.scene['ai-module'].name,'network');assert.equal((await coordinator.start(snapshot,Buffer.from('PNG'))).id,started.id);
+ const complete=await coordinator.wait(started.id,1000);assert.equal(complete.status,'completed');assert.equal(complete.verdict,'pass');assert.equal(complete.reports.length,2);assert.equal(calls,2);assert.equal(peak,2);assert.equal(snapshot.scene['ai-module'].name,'network');assert.equal((await coordinator.start(snapshot,Buffer.from('PNG'))).id,started.id);
  const saved=JSON.parse(await fs.readFile(path.join(dir,'reviews',started.id,'report.json')));assert.equal(saved.verdict,'pass');
 });
 test('review failures, invalid object references, blockers and cancellation never become a pass',async t=>{
@@ -44,7 +44,7 @@ test('reviewer SDK sessions receive only frozen material, image, read-only sandb
  const dir=await temp(t),{state,task}=setup(),snapshot={revision:1,scene:state.nodes,sources:Evidence.sources(task)},imagePath=path.join(dir,'image.png');await fs.writeFile(imagePath,'PNG');const options=[],threads=[],inputs=[];
  class Fake{constructor(o){options.push(o);}startThread(o){threads.push(o);return{runStreamed:async(input,run)=>{inputs.push(input);assert.ok(run.outputSchema.properties.findings);return{events:(async function*(){yield{type:'thread.started',thread_id:'review-'+inputs.length};yield{type:'item.completed',item:{type:'agent_message',text:JSON.stringify(report())}};})()};}};}}
  for(const role of roles)await runReviewer({role,snapshot,imagePath,dir:path.join(dir,role.id),config:{apiKey:'private',model:'test',baseUrl:'https://example.invalid/v1'},signal:AbortSignal.timeout(1000)},Fake);
- assert.equal(new Set(options.map(o=>o.env.CODEX_HOME)).size,4);for(const o of options){assert.ok(!o.config.mcp_servers);assert.match(o.config.developer_instructions,/independent read-only/);assert.match(o.config.developer_instructions,/paired with its paper text and caption/);assert.match(o.config.developer_instructions,/must not ask the designer to add explanatory sentences or unnecessary formulas/);assert.ok(!JSON.stringify(o.config).includes('private'));}for(const o of threads){assert.equal(o.sandboxMode,'read-only');assert.equal(o.networkAccessEnabled,false);}for(const input of inputs){assert.equal(input[1].type,'local_image');assert.match(input[0].text,/Encoder/);}
+ assert.equal(new Set(options.map(o=>o.env.CODEX_HOME)).size,2);for(const o of options){assert.ok(!o.config.mcp_servers);assert.match(o.config.developer_instructions,/independent read-only/);assert.match(o.config.developer_instructions,/paired with its paper text and caption/);assert.match(o.config.developer_instructions,/must not ask the designer to add explanatory sentences or unnecessary formulas/);assert.ok(!JSON.stringify(o.config).includes('private'));}for(const o of threads){assert.equal(o.sandboxMode,'read-only');assert.equal(o.networkAccessEnabled,false);}for(const input of inputs){assert.equal(input[1].type,'local_image');assert.match(input[0].text,/Encoder/);}
 });
 test('draft requires exact-version review, keeps blocker reports immutable, restores evidence with checkpoints',async t=>{
  const dir=await temp(t),{state,task}=setup();let block=true;const reviews=createReviewCoordinator({dir,config:{},reviewer:async({role})=>({report:{...report(),findings:block&&role.id==='scientific'?[{severity:'blocker',objectIds:['ai-module'],sourceIds:['paper-0001'],message:'需要确认编码器标签',suggestion:'修改标签'}]:[]}})});t.after(()=>reviews.close());
@@ -54,7 +54,37 @@ test('draft requires exact-version review, keeps blocker reports immutable, rest
  await call('bind_evidence',write('bind',{bindings:[binding()]}));const cp=await call('checkpoint',write('cp',{name:'Evidence'}));await call('render_region');await call('check_figure');let round=await call('review_figure',write('review'));round=await call('get_review',{roundId:round.roundId,waitSeconds:1});assert.equal(round.verdict,'revise');await assert.rejects(call('commit',write('blocked',{summary:'x',warnings:[]})),/尚未通过/);
  block=false;await call('apply_ops',write('edit',{operations:[{op:'update',id:'ai-module-e0',payload:JSON.stringify({textOverride:'Encoder revised'})}]}));assert.deepEqual((await call('get_evidence')).coverage.stale,['ai-module']);await call('rollback',write('rollback',{checkpointId:cp.checkpointId}));assert.deepEqual((await call('get_evidence')).coverage.stale,[]);
  await call('render_region');await call('check_figure');await assert.rejects(call('commit',write('stale',{summary:'x',warnings:[]})),/尚未通过/);round=await call('review_figure',write('second'));round=await call('get_review',{roundId:round.roundId,waitSeconds:1});assert.equal(round.verdict,'pass');
- await call('commit',write('commit',{summary:'已复核',warnings:[]}));const record=draft.result.draft.dossier;assert.equal(record.history.length,2);assert.equal(record.history[0].verdict,'revise');assert.equal(record.history[1].verdict,'pass');Evidence.validateCommit(record,state,task);assert.throws(()=>Evidence.validateCommit({...record,review:{...record.review,revision:0}},state,task),/未通过/);
+ await call('commit',write('commit',{summary:'已复核',warnings:[]}));const record=draft.result.draft.dossier;assert.equal(record.history.length,2);assert.equal(record.history[0].verdict,'revise');assert.equal(record.history[1].verdict,'pass');Evidence.validateCommit(record,state,task);const legacy4={...record,review:{...record.review,reports:['scientific','structure','readability','editability'].map(role=>({role,name:role,status:'completed',report:report()}))}};Evidence.validateCommit(legacy4,state,task);assert.throws(()=>Evidence.validateCommit({...record,review:{...record.review,revision:0}},state,task),/未通过/);
  assert.throws(()=>Evidence.validateRecord({...record,coverage:{}}),/覆盖/);const malformed=structuredClone(record);malformed.bindings['ai-module'].citations[0]=null;assert.throws(()=>Evidence.validateRecord(malformed),/引用/);
  state.document.content=task.paperContent;assert.equal(Adoption.assess(state,task).ok,true);state.document.content+='changed';assert.equal(Adoption.assess(state,task).ok,false);
+});
+test('metadata-only bind_evidence preserves visual render/check while invalidating prior review, and exhausted rounds require warning escalation',async t=>{
+ const dir=await temp(t),{state,task:baseTask}=setup(),task={...baseTask,budget:{reviewRounds:2}};let renderCount=0,failExport=false;
+ const reviews=createReviewCoordinator({dir,maxRounds:2,config:{},reviewer:async({role})=>({report:{...report(),findings:role.id==='visual_editorial'?[{severity:'blocker',objectIds:['ai-module'],sourceIds:['paper-0001'],message:'布局仍有争议',suggestion:'合并区域'}]:[]}})});t.after(()=>reviews.close());
+ const runtime={catalog:async()=>[],render:async()=>{renderCount++;return{checks:{issues:[],skipped:0,truncated:false},measurement:{leaves:[],texts:[]},png:Buffer.from('PNG')};}};
+ const draft=await createDraftSession({task,dir,runtime,reviews}),call=async(name,args={})=>JSON.parse((await draft.call(name,args)).content[0].text),write=(requestId,extra={})=>({requestId,expectedRevision:draft.revision,...extra});
+ // Without an initial visual render/check, bind_evidence never fabricates visual check state.
+ const unrenderedBind=await call('bind_evidence',write('bind-0',{bindings:[binding()]}));assert.equal(unrenderedBind.visualChecksPreserved,false);
+ await assert.rejects(call('review_figure',write('missing-render')),/render_region/);
+ await call('render_region');await call('check_figure');const beforeBindRenders=renderCount;
+ const bound=await call('bind_evidence',write('bind-1',{bindings:[binding()]}));assert.equal(bound.visualChecksPreserved,true);
+ // review_figure succeeds directly without repeating designer render_region/check_figure after metadata-only bind_evidence.
+ let round1=await call('review_figure',write('review-1'));round1=await call('get_review',{roundId:round1.roundId,waitSeconds:60});
+ assert.equal(round1.verdict,'revise');assert.equal(round1.roundsUsed,1);assert.equal(round1.maxRounds,2);assert.equal(round1.roundsExhausted,false);
+ // Before maxRounds is exhausted, blockers strictly block commit even with warnings.
+ await assert.rejects(call('commit',write('premature',{summary:'x',warnings:['仍有争议']})),/尚未通过/);
+ // Updating evidence metadata alone advances revision (invalidating round1) while preserving visual render/check.
+ await call('bind_evidence',write('bind-2',{bindings:[{...binding(),claim:'编码器接收输入 x'}]}));
+ let round2=await call('review_figure',write('review-2'));round2=await call('get_review',{roundId:round2.roundId,waitSeconds:60});
+ assert.equal(round2.verdict,'revise');assert.equal(round2.roundsUsed,2);assert.equal(round2.roundsExhausted,true);
+ assert.ok(renderCount>=beforeBindRenders);
+ // Once maxRounds is exhausted on a completed current-revision review, empty warnings still reject, while explicit warnings commit as escalated.
+ await assert.rejects(call('commit',write('no-warning',{summary:'x',warnings:[]})),/warnings/);
+ await call('commit',write('escalated-commit',{summary:'已完成两轮修订，保留一处构图争议供人工确认',warnings:['结构评审对单模块布局仍有争议，请人工核对预览。']}));
+ const dossier=draft.result.draft.dossier;assert.equal(dossier.escalated,true);assert.equal(dossier.review.verdict,'revise');
+ const adopted=Commands.adopt(state,task,draft.result);assert.ok(adopted.nodes['ai-module']);
+ // Export failure or unreviewed revision still strictly rejects even when escalated=true.
+ assert.throws(()=>Evidence.validateCommit({...dossier,review:{...dossier.review,exportCheck:{status:'failed',error:'bad pdf'}}},adopted,task),/未通过/);
+ assert.throws(()=>Evidence.validateCommit({...dossier,escalated:false},adopted,task),/未通过/);
+ void failExport;
 });

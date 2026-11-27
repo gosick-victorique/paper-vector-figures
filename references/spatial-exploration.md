@@ -33,7 +33,7 @@ If only one spatial structure is valid, explain why others are unsuitable, sketc
 
 ## 3. Draw local sketches before choosing
 
-When multiple viable structures exist, draw at least two lightweight, viewable local sketches. A combined SVG/HTML sketch sheet is sufficient; no complete figures, polished materials, separate agents, or four-reviewer cycles are required per candidate. Draw objects and key changes first, with identification labels. Representative examples must preserve real relationships; illustrative numbers are not measurements.
+When multiple viable structures exist, draw at least two lightweight, viewable local sketches. A combined SVG/HTML sketch sheet is sufficient; no complete figures, polished materials, separate agents, or two-reviewer cycles are required per candidate. Draw objects and key changes first, with identification labels. Representative examples must preserve real relationships; illustrative numbers are not measurements.
 
 Compare at the same expected module footprint, with the same content and similar annotation density. Zoom in to check geometry, but decide at the size the module will occupy in the whole figure. Change structure first; tune camera, layer spacing, and opacity after selecting it. This separates structural benefits from rendering differences.
 
@@ -56,7 +56,7 @@ Include transitions between adjacent operations in the exploration. Extend an ex
 
 Allocate spatial depth to key mechanisms and use simple interfaces for ordinary operations. Use depth to separate relationships or reduce connections, not to turn every module into a separate scene. If the composition becomes crowded, consolidate secondary detail or reconsider a candidate rather than enlarge the canvas by default. Favor local replacement within an accepted overall structure.
 
-Keep sketches and concise choice notes. In the full skill workflow, the selected design proceeds to drawing and four-reviewer evaluation. Reviewers independently inspect the completed figure without receiving the designer's favored candidates or self-scores first. If review finds a key module is still merely a labeled 3D container, return to structural alternatives; added thickness, transparency, or a new angle alone is not a structural redraw.
+Keep sketches and concise choice notes. In the full skill workflow, the selected design proceeds to drawing and two-reviewer evaluation. Reviewers independently inspect the completed figure without receiving the designer's favored candidates or self-scores first. If review finds a key module is still merely a labeled 3D container, return to structural alternatives; added thickness, transparency, or a new angle alone is not a structural redraw.
 
 ## Completion criteria
 

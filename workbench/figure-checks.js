@@ -1,6 +1,6 @@
 (function(root,factory){const api=factory(typeof module==='object'?require('./connection-checks.js'):root.FigureConnectionChecks);if(typeof module==='object')module.exports=api;else root.FigureChecks=api;})(typeof window==='object'?window:globalThis,function(ConnectionChecks){
  'use strict';
- const limits={minFontPt:6,minContrast:3,maxTextChars:70,maxTextWords:10,maxTextCjk:25,maxSentenceChars:12,maxEquations:2,maxElements:6000,maxText:1200,maxIssues:150};
+ const limits={minFontPt:6,minContrast:3,maxTextChars:70,maxTextWords:10,maxTextCjk:25,maxSentenceChars:12,maxTotalProseWords:42,maxTextNodes:40,maxWireSpanRatio:.32,maxTotalWireWidthRatio:1.75,maxEquations:2,maxElements:6000,maxText:1200,maxIssues:150};
  const intersect=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
  function textBloatMagnitude(text,config){
   const s=String(text||'').replace(/\s+/g,' ').trim();
@@ -10,6 +10,14 @@
   if(!sentence&&s.length<=config.maxTextChars&&words<=config.maxTextWords&&cjk<=config.maxTextCjk)return 0;
   return Math.max(1,(s.length-config.maxTextChars)/10,words-config.maxTextWords,cjk-config.maxTextCjk);
  }
+ function slideProseMagnitude(text){
+  const s=String(text||'').replace(/\s+/g,' ').trim();if(!s)return 0;
+  const words=s.split(/\s+/).length,cjk=(s.match(/[\u4e00-\u9fff]/g)||[]).length;
+  if((words>=3||cjk>=6)&&(/\b(?:bypasses|omits|restores|skips|sent\s+only|kept\s+out|never\s+re-?enters?)\b/i.test(s)||/(?:跳过|省略|不回流|不重入|留给正文|不参与)/.test(s)))return 1.5;
+  if((words>=5||cjk>=10)&&/[·•|]/.test(s))return 1.2;
+  if(/\([A-Za-z0-9\s×+-]{12,}\)/.test(s)&&!/\(\s*(?:vs\.?|e\.g\.?|i\.e\.?|cf\.?)\b/i.test(s))return 1.2;
+  return 0;
+ }
  function rgb(value){const m=String(value).match(/^rgba?\(\s*([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/);return m&&(!m[4]||Number(m[4])===1)?m.slice(1,4).map(Number):null;}
  function contrast(a,b){const luminance=c=>c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0),x=luminance(a),y=luminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
  function analyze(measurement,options={}){
@@ -17,20 +25,32 @@
   const config={...limits,...options},issues=[],keys=new Set();let capped=false;
   function add(code,severity,ids,message,magnitude=1){const key=code+':'+[...ids].sort().join(',');if(keys.has(key)){const old=issues.find(i=>i.key===key);if(old&&magnitude>old.magnitude)Object.assign(old,{message,magnitude});return;}keys.add(key);if(issues.length>=config.maxIssues){capped=true;return;}issues.push({key,code,severity,ids,message,magnitude});}
   for(const leaf of leaves){const b=leaf.box;if(b.x<-.5||b.y<-.5||b.x+b.w>width+.5||b.y+b.h>height+.5)add('outside','error',[leaf.id],`${leaf.name||leaf.id} 超出画板，导出时可能被裁切`,Math.max(0,-b.x,-b.y,b.x+b.w-width,b.y+b.h-height));}
-  const sorted=texts.filter(t=>t.box.w>0&&t.box.h>0).sort((a,b)=>a.box.x-b.box.x);
+  const sorted=texts.filter(t=>t.box.w>0&&t.box.h>0).sort((a,b)=>a.box.x-b.box.x);let proseWords=0;
   for(let i=0;i<sorted.length;i++){
    const t=sorted[i],label=t.text.replace(/\s+/g,' ').slice(0,40);
+   proseWords+=(t.text.match(/[A-Za-z]{2,}/g)||[]).length+Math.round((t.text.match(/[\u4e00-\u9fff]/g)||[]).length*.6);
    if(t.fontPt<config.minFontPt)add('small-text','warning',[t.id],`“${label}”约 ${t.fontPt.toFixed(1)} pt，小于 ${config.minFontPt} pt 检查阈值`,config.minFontPt-t.fontPt);
    if(t.foreground&&t.background){const ratio=contrast(t.foreground,t.background);if(ratio<config.minContrast)add('contrast','warning',[t.id],`“${label}”与已知纯色背景对比度约 ${ratio.toFixed(1)}:1，建议检查可读性`,config.minContrast-ratio);}
-   const bloat=textBloatMagnitude(t.text,config);
+   const bloat=textBloatMagnitude(t.text,config),slide=bloat>0?0:slideProseMagnitude(t.text);
    if(bloat>0)add('long-text','warning',[t.id],`“${label}”包含较长说明文字，论文图建议仅保留简短标签并用图形表达机制，详细解释留给正文或图注`,bloat);
+   else if(slide>0)add('slide-prose','warning',[t.id],`“${label}”包含 PPT 解说式动词短语或括号免责声明，建议改为 1–2 词名词/符号并将解释移入图注`,slide);
    for(let j=i+1;j<sorted.length&&sorted[j].box.x<t.box.x+t.box.w;j++){
     const other=sorted[j];if(t.owner===other.owner)continue;
     const area=intersect(t.box,other.box),minArea=Math.min(t.box.w*t.box.h,other.box.w*other.box.h);
     if(area>4&&area/minArea>.2)add('text-overlap','warning',[...new Set([t.id,other.id])],`“${label}”与“${other.text.replace(/\s+/g,' ').slice(0,40)}”的文字区域可能重叠`,area/minArea);
    }
   }
+  if(proseWords>config.maxTotalProseWords||sorted.length>config.maxTextNodes)add('excessive-text-density','warning',sorted.slice(0,12).map(t=>t.id),`全图包含 ${sorted.length} 处文字（约 ${proseWords} 个说明词，超过建议上限 ${config.maxTextNodes} 处 / ${config.maxTotalProseWords} 词），近似 PPT 解说页；建议改用开放白底与算子结构（⊕/⊗/σ），将解释下沉到图注`,Math.max((proseWords-config.maxTotalProseWords)/10,(sorted.length-config.maxTextNodes)/8,1));
   if(equations.length>config.maxEquations)add('excessive-equations','warning',equations.map(e=>e.id),`图内包含 ${equations.length} 个公式（超过建议上限 ${config.maxEquations} 个），建议默认省略推导与冗余公式，仅保留不可替代的核心算子`,equations.length-config.maxEquations);
+  if(width>0&&Array.isArray(measurement.connections)&&measurement.connections.length){
+   let totalWire=0;
+   for(const conn of measurement.connections){
+    const pts=conn.points||[];let len=0;for(let k=1;k<pts.length;k++)len+=Math.hypot(pts[k].x-pts[k-1].x,pts[k].y-pts[k-1].y);
+    const bends=Math.max(0,pts.length-2),span=pts.length>1?Math.abs(pts.at(-1).x-pts[0].x)+Math.abs(pts.at(-1).y-pts[0].y):0;totalWire+=len;
+    if(measurement.connections.length>=4&&bends>=2&&len>width*config.maxWireSpanRatio&&len>Math.max(120,span)*2)add('spaghetti-wire','warning',[conn.id],`${conn.name||conn.id} 绕行折线过长（约 ${Math.round(len)} 单位，${bends} 次折弯），易呈电路板飞线感；建议拉近相邻模块或改用同色端口符号就近交接`,len/(width*config.maxWireSpanRatio));
+   }
+   if(measurement.connections.length>=4&&totalWire>width*config.maxTotalWireWidthRatio)add('wire-dominance','warning',measurement.connections.slice(0,12).map(c=>c.id),`全图绑定连线总长约 ${Math.round(totalWire)} 单位（画板宽度的 ${(totalWire/width).toFixed(2)} 倍），连线视觉占比偏大；建议增大张量/网格实体面积并将算子贴身内联`,totalWire/(width*config.maxTotalWireWidthRatio));
+  }
   const connections=ConnectionChecks.analyze(measurement,{...options,maxIssues:Math.max(0,config.maxIssues-issues.length)});issues.push(...connections.issues);
   const origin=measurement.origin||{x:0,y:0};for(const issue of connections.issues){const r=issue.region,x=Math.max(0,Math.min(width-1,r.x)),y=Math.max(0,Math.min(height-1,r.y));issue.region={x:x+origin.x,y:y+origin.y,w:Math.max(1,Math.min(width,r.x+r.w)-x),h:Math.max(1,Math.min(height,r.y+r.h)-y)};}
   return{issues,skipped:skipped+connections.skipped,truncated:truncated||capped||connections.truncated,counts:{leaves:leaves.length,texts:texts.length,equations:equations.length,connections:connections.counts.connections},limits:config,connections:{...connections,issues:undefined}};

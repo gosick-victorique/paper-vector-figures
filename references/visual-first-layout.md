@@ -26,6 +26,28 @@ When comparing compact layouts, track the main font size, smallest necessary mar
 
 For excessive whitespace, distinguish useful separation and object recognition from empty gaps within modules. Bring related objects and labels together, tighten title-to-subject gaps, crop regions to their content, then reconsider container proportions. Equal-height boxes and preset aspect ratios should not preserve empty regions; decorative elements should not fill them. Recheck joins, insets, and dense labels after compression. Restore local space when congestion appears.
 
+## Open-canvas paper grammar vs. PPT slide cards
+
+Compose directly on a clean white canvas (`#FFFFFF`) like top-venue computer science papers—NOT as a Bento-box dashboard or slide deck.
+
+- **No outer Bento region cards or banner headers.** Do not wrap every stage in a tinted/bordered `<rect>` with a bold banner title (`Register Bank & Input`, `Readout & Regimes`) and nested sub-cards. Separate stages with whitespace, alignment, dataflow topology, subtle dashed callout boundaries only where local zoom requires them, and compact `(a)`, `(b)`, `(c)` subfigure markers anchored to the caption.
+- **Strict 4-category canvas text allowlist (≤ 35 multi-letter words whole-figure target).** Keep on-canvas text strictly to:
+  1. **Object/module short nouns** (`1–2 words`, e.g., `ViT Block`, `Dense Head`, `Task Bank`);
+  2. **Mathematical variables & indices** (`X^(1)`, `r_t^(l)`, `δ_i`, `π*(i)`);
+  3. **Canonical operator glyphs** (`⊕`, `⊗`, `⊙`, `⊤`, `σ`, `LN`, `arg max`, `top-k`);
+  4. **Subfigure/scale keys** (`(a)`, `(b)`, `0`, `1`).
+- **Mandatory caption offload.** Ban verb-phrase commentary (`bypasses ViT`, `omits mid-layer δ`, `restores offset`), bullet/pipe micro-slogans (`Broad cover · restores +δ`), parameter boasts (`+0 proj. params`), and parenthetical caveats (`(Schematic 4×4 patch grid)`) from the SVG canvas—move 100% of them into the `(a)/(b)/(c)` caption!
+- **Operator graphs & visual thumbnails over equation/text cards.** Express `x̂ = x + α·δ` as inline operators feeding `[σ] → (⊗) → (⊕)` between substantial tensor/feature blocks rather than writing an equation box; express task regimes (`Seg` vs. `Det`) with visual mask/box thumbnails beside `α` rather than stacked text cards.
+- **Mute-first verification.** Before adding noun labels, inspect the figure with only geometry, arrows, and math/operator symbols: if the core transformation or bypass is unclear, fix the geometry or wiring rather than adding explanatory words.
+
+### Tensor-body dominance vs. PCB circuit-board wireframes
+
+Eliminating text boxes must NOT turn a subfigure into a sparse **electronic schematic / PCB trace maze** of tiny pills (`20–30 px`) connected by long orthogonal wires:
+
+- **Substantial data/tensor bodies in every subfigure:** Represent token sets, feature maps, keys/queries, and readouts as structured visual bodies—multi-row colored token strips, 3D spatial planes, similarity matrices/bars, restored 2D grids, and visual prediction maps—occupying the visual core of `(a)`, `(b)`, and `(c)` alike. Never shrink tensors into tiny text pills floating in empty white space.
+- **Tightly abutted / inline operators (`8–18 px` connectors):** Treat `LN`, `W_q`, `W_k`, `⊗`, `⊖`, `⊕`, `σ`, and `argmax` as compact inline joints directly adjacent to the tensors they transform, keeping sequential arrows short (`8–18 px`) and straight.
+- **Port-badge handoff over wrap-around or cross-panel traces:** Do NOT route `120–240 px` multi-bend dogleg wires around the top/bottom of a subfigure or snake parallel dashed corridors across `(a)|(b)|(c)` dividers merely to keep every shared variable physically unbroken. Instead, emit a compact color-coded port token / tuple badge at the source (`(π(i), δ_i)`) and pick up the matching color-coded token locally at the consumer (`x_i ⊖ x_{π(i)}`, `α_t ⊗ δ_i`).
+
 ## Draw object changes before explanations
 
 First show the central objects and transformations. Position, contour, state, selection boundaries, and connections should carry the core action. Add short names or verbs, necessary IDs, and legends to resolve ambiguity. Replacing sentences with opaque abbreviations does not improve clarity; attractive icons without mechanism are also insufficient.

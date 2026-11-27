@@ -2,7 +2,7 @@ import {drawingSteps} from './autonomous-scenario.mjs';
 export const paper='Input is passed to the Encoder; the mapping is y = f(x). Supplied measurements are Step,Value: 1,2; 2,4; 3,3. This is a schematic of the method, not a new experiment.\nStep,Value\n1,2\n2,4\n3,3';
 export async function fixtureReviewer({role,snapshot}){
  const small=snapshot.scene['ai-network-e0']?.markup.includes('font-size="14"');
- return{report:{summary:role.name+'测试评审已完成',findings:role.id==='readability'&&small?[{severity:'blocker',objectIds:['ai-network'],sourceIds:[],message:'Encoder 标签在出版尺寸下过小。',suggestion:'增大编码器文字后重新渲染。'}]:[],limitations:['本报告由测试执行器生成，用于验证评审与修订流程。']},usage:{input_tokens:1,output_tokens:1},model:'fixture',threadId:'fixture-'+role.id};
+ return{report:{summary:role.name+'测试评审已完成',findings:role.id==='visual_editorial'&&small?[{severity:'blocker',objectIds:['ai-network'],sourceIds:[],message:'Encoder 标签在出版尺寸下过小。',suggestion:'增大编码器文字后重新渲染。'}]:[],limitations:['本报告由测试执行器生成，用于验证评审与修订流程。']},usage:{input_tokens:1,output_tokens:1},model:'fixture',threadId:'fixture-'+role.id};
 }
 export async function runReviewedScenario(draft){
  const call=async(name,args={})=>JSON.parse((await draft.call(name,args)).content[0].text);
