@@ -277,16 +277,18 @@ window.FigureBoard={
   if(![w,h].every(v=>Number.isFinite(v)&&v>0))throw Error('图片尺寸无效');
   const prefix='media-'+crypto.randomUUID(),parsed=new DOMParser().parseFromString(data.kind==='svg'?data.svg:'<svg xmlns="http://www.w3.org/2000/svg"/>','image/svg+xml'),root=parsed.documentElement;
   if(data.kind==='image'){root.setAttribute('viewBox',`0 0 ${w} ${h}`);const image=parsed.createElementNS(NS,'image');for(const[k,v]of Object.entries({width:w,height:h,href:data.url,preserveAspectRatio:'xMidYMid meet'}))image.setAttribute(k,v);root.append(image);}
-  const refs=new Map();for(const e of root.querySelectorAll('[id]')){if(refs.has(e.id))throw Error('SVG 存在重复资源 ID');refs.set(e.id,prefix+'--'+refs.size);}
+  const refs=new Map();for(const e of [root,...root.querySelectorAll('[id]')]){if(!e.hasAttribute('id'))continue;if(refs.has(e.id))throw Error('SVG 存在重复资源 ID');refs.set(e.id,prefix+'--'+refs.size);}
   for(const e of [root,...root.querySelectorAll('*')])for(const a of [...e.attributes]){let value=a.value;if(a.name==='id')value=refs.get(value)||prefix+'--root';else{value=value.replace(/url\(#[^)]+\)/g,v=>refs.has(v.slice(5,-1))?'url(#'+refs.get(v.slice(5,-1))+')':v);if(value.startsWith('#')&&refs.has(value.slice(1)))value='#'+refs.get(value.slice(1));}e.setAttribute(a.name,value);}
   root.setAttribute('width',w);root.setAttribute('height',h);root.setAttribute('x',0);root.setAttribute('y',0);
-  const scratch=se('g',{'pointer-events':'none'},svg);scratch.style.visibility='hidden';scratch.append(document.importNode(root,true));const inner=scratch.firstElementChild;
+  const scratch=se('g',{'pointer-events':'none'},svg);scratch.style.opacity='0';scratch.append(document.importNode(root,true));const inner=scratch.firstElementChild;
   let pieces=[];
   try{
    const shapes=[...inner.querySelectorAll('path,rect,circle,ellipse,line,polygon,polyline,text,image')].filter(e=>!e.closest('defs,clipPath,mask,marker'));
-   const simple=data.kind==='svg'&&shapes.length>0&&shapes.length<=400&&!inner.querySelector('defs,clipPath,mask,marker,[clip-path],[mask],[opacity]')&&!inner.hasAttribute('opacity');
+   const simple=data.kind==='svg'&&shapes.length>0&&shapes.length<=400&&!inner.querySelector('defs,symbol,use,clipPath,mask,marker,[clip-path],[mask],[opacity],[display="none"]')&&!inner.hasAttribute('opacity');
    if(simple){const inv=svg.getScreenCTM().inverse();for(const e of shapes){const matrix=inv.multiply(e.getScreenCTM()),b=M.transformBox(bbox(e),matrix),copy=e.cloneNode(true);if(b.x<0||b.y<0||b.x+b.w>w+.5||b.y+b.h>h+.5){pieces=[];break;}
-    for(const attr of ['fill','fill-opacity','fill-rule','stroke','stroke-opacity','stroke-width','stroke-dasharray','stroke-dashoffset','stroke-linejoin','stroke-linecap','font-size','font-family','font-weight','font-style','text-anchor','dominant-baseline','letter-spacing'])copy.setAttribute(attr,getComputedStyle(e).getPropertyValue(attr));
+    const computed=getComputedStyle(e);
+    for(const attr of ['fill','fill-opacity','fill-rule','clip-rule','stroke','stroke-opacity','stroke-width','stroke-dasharray','stroke-dashoffset','stroke-linejoin','stroke-linecap','stroke-miterlimit','font-size','font-family','font-weight','font-style','font-variant','font-stretch','text-anchor','dominant-baseline','alignment-baseline','baseline-shift','letter-spacing','word-spacing','text-decoration','direction','unicode-bidi','writing-mode','color','visibility','shape-rendering','text-rendering','vector-effect','paint-order'])copy.setAttribute(attr,computed.getPropertyValue(attr));
+    for(const prop of ['font-kerning','white-space','font-feature-settings','font-variant-ligatures','text-transform'])copy.style.setProperty(prop,computed.getPropertyValue(prop));
     copy.removeAttribute('transform');pieces.push({kind:e.localName,name:e.localName==='text'?e.textContent:e.localName,x:b.x,y:b.y,w:b.w,h:b.h,originX:b.x,originY:b.y,markup:`<g transform="matrix(${matrix.a} ${matrix.b} ${matrix.c} ${matrix.d} ${matrix.e} ${matrix.f})">${copy.outerHTML}</g>`});
    }}
    if(!pieces.length)pieces=[{kind:data.kind==='image'?'image':'svg',name:data.name,x:0,y:0,w,h,originX:0,originY:0,markup:root.outerHTML}];

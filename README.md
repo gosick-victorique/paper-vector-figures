@@ -2,6 +2,8 @@
 
 配套 [Figure Studio 工作台](workbench/README.md) 支持画板编辑、AI 生成和选区修改。安装与启动方式见工作台说明。
 
+**本地一键打开（Windows）：** 双击根目录的 [`打开 Figure Studio.cmd`](打开%20Figure%20Studio.cmd)，即可打开桌面工作台。需要 Node.js 22.13.0 或更新版本；首次启动缺少依赖时会自动安装（需联网），之后会直接准备并启动当前项目。启动失败时窗口会保留错误信息。
+
 [下载 Windows 桌面版](https://github.com/gosick-victorique/paper-vector-figures/releases/latest) · 免安装，无需另装 Node.js。新设备首次启动为空白画板，AI 服务需自行配置。
 
 根据论文机制设计信息丰富、技术准确、可编辑的矢量方法图。按内容组合二维与局部三维，通过两位正交独立评委的反馈优化图稿。
