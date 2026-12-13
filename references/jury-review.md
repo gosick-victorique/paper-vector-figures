@@ -1,98 +1,115 @@
-# 双评委正交独立审图与迭代
+# 双评委信息隔离盲审、AI 痕迹打分与角色分流协议（`visual-first-v2` — 支持 `teaser` 与 `method_overview`）
 
-本流程默认用于**初始初版图稿**或**明确指定要大修/重构的图稿**；初版完成后的后续常规修改与局部微调无需再调用两位评委（除非用户明确要求复审）。两位评委必须由独立子代理/评审子进程执行，实际看图并读取论文依据；主绘图代理不扮演两个人自行填分。只有用户明确要求跳过评审或仅做局部小改时可缩减。
+本流程默认用于**初始初版图稿**或**明确要求大修/重构的图稿**；常规局部微调无需重复调用双评委（除非用户明确要求复审）。两位评委必须由**两个物理隔离输入的独立子代理/子进程**并发执行，主绘图代理严禁自评冒充或提前在材料中塞入“设计意图标准答案”。
 
-## 1. 固定同一评审任务
+## 1. 程序级输入隔离（杜绝泄题回音室）
 
-在项目下建 `reviews/<case>/<round>/`，准备一个 `review-packet.md`：
+| 分发输入项 | Judge A：`blind_visual_reader`<br>*(packet-blind-visual.md)* | Judge B：`scientific_mechanism_auditor`<br>*(packet-scientific.md)* |
+|---|:---:|:---:|
+| 无字剪影图（`*-silhouette.png`，隐藏 100% 文字与数学符号） | ✓ | — |
+| 校准至真实 `10 pt` 正文比例的版面预览（对 Judge A 隐去解码图注） | ✓ | ✓ |
+| 高清成图 PNG + 目标插入尺寸（`width_mm × height_mm`）+ `figure_role` | ✓ | ✓ |
+| 2–3 张同角色顶会作者原图板（`teaser` 用 `teaser-board-a..d.png`；`method_overview` 用 `board-a..d.png`） | ✓ | — |
+| 最终配套图注（Caption，受职责与长度契约约束） | — *(防止靠文字脑补画面)* | ✓ |
+| 论文原始章节（`teaser` 给 Abstract/Intro/相关实验表；`method_overview` 给 Method/公式） | — | ✓ |
+| 可执行真值账本 `instance.json` + `check_svg.py` 确定性报告 | — | ✓ |
+| **设计者的构图自辩、旧轮次分数、预期标准答案清单** | **严禁提供** | **严禁提供** |
 
-- 图稿版本、可查看的图片绝对路径、对应 SVG 及配套图注（Caption，建议含 `(a)(b)(c)` 分区说明）；同时提供论文版面比例预览和可放大原图。
-- 读者、单栏/跨栏、目标插入宽×高（mm）、主要字号（pt）、模板依据或暂定假设。按[图形优先与论文版面](visual-first-layout.md)准备预览；屏幕显示不等于校准后的物理尺寸。
-- 用户要求、图的阅读目的与范围：方法概览或哪个局部，以及读者**结合文章与图注**应理解的核心主张、关系和输出。固定语义职责，不把全部模块、损失或算法步骤设为必画组件；将限定条件、示意声明与非必要推导合理放进图注或正文，属于高质量图文分工而非遗漏。
-- 论文原文/PDF/方法摘录，标页码/章节；原文应足以独立判断主张与机制，不能仅提供绘图者摘要。不提供作者自评、已知缺陷、旧分数或倾向改法。
-- 明确原创示意与实验数据的边界（此类边界声明应由图注与 packet 承载，**不要求在画布内贴免责文字条**）。
+## 2. “画布—图注—正文—代码”职责分工与 `teaser` / `method_overview` 双轨使命
 
-图片看不到或方法依据不足时，对受影响维度写 `null` 和原因；不猜分。每位评委先看目标版面比例下的完整图，记录第一视觉焦点、阅读路径和可读性；再读正文与图注、放大局部，最后回到整图评估图文配合效果。
+> **统一治理定律（`v0.24.0`）**：*Construct Figure 1 from scientific evidence, not from interface components. The code verifies the evidence. The paper explains the mathematics. The teaser demonstrates the finding. The method figure reveals the mechanism.*
+> - **Teaser 图（`Figure 1`，`figure_role: "teaser"`）**：在 **3–5 秒** 内让零先验读者看见**研究问题/科学矛盾、受控条件下的现象变化、以及真实定量收益或偏好反转**（`T1–T5`），并通过纯白底开放排版的**三类点睛导读微文案（`E1` 子图角色+现象短语、`E2` 带基准的定量冲突小标题、`E3` 直白操作/指标键，`≤ 50` 词无预警 / `≤ 58` 词硬上限）**实现**不读图注即可独立读懂科学命题**；默认**零公式、零或极少连线（`all_wire_ratio ≤ 0.30–0.40`）、绝不展开内部逐层流水线**。
+> - **方法概览图（`Figure 2/3`，`figure_role: "method_overview"`）**：在 **15–45 秒** 内让读者通过真实图像块、物理收缩、空间配对与输出差异看清**内部变换机制**（`A1–A8`）；默认**零完整公式或极简原子符号**。
 
-## 2. 两个正交角色，统一四个维度
-
-为避免多人重复提细碎意见、诱发主代理“防御性往图里贴文字补丁”，独立评审收敛为**内容真伪**与**论文视觉制图**两条完全正交的角色轴：
-
-| ID | 角色与正交职责 | 重点追问与专属铁律 |
+| ID | `figure_role: "teaser"`（首页开篇 Teaser 图）强制使命与红线 | `figure_role: "method_overview"`（方法概览图）强制使命与红线 |
 |---|---|---|
-| `method_reviewer` | **科学机制与证据审稿人**（严谨、重因果与原文依据） | 结合正文与图注 `(a)(b)(c)`，核心对象变化、算子逻辑、箭头因果、索引/维度与数据边界是否准确？是否用可见图形/算子真正讲清了方法区别而非空洞模块框？<br>**铁律（禁索要文字补丁与禁逼迫拉长飞线）：** 把图与图注视为整体——凡适合放进图注的限定条件、参数优势与示意声明，**严禁要求往画布贴解释文字或公式框**；同时，跨模块或跨 `(a)(b)(c)` 子图复用变量（如 `r_t`、`X`、`π(i)`、`δ_i`）时，**采用同色符号/端口徽章就近交接属于标准顶会制图语法，严禁将其误判为“断线”并要求拉出绕底边、绕顶栏或跨分栏的长折线**！ |
-| `visual_editor` | **论文视觉与出版制图编辑**（挑剔审美 + 交付级排版可读性） | 先不读正文按目标栏宽看图：**第一眼是实体饱满的纯白底顶会论文图，还是 PPT 卡片仪表盘，抑或是线多块小的电路板原理图？** 逐子图核查实体面积与走线比例、主次层级、留白、色彩角色、三维空间结构与印刷字号（`≥6 pt`）。<br>**双红线铁律：**<br>1. **反 PPT 展板风：** 若依赖大标题圆角背景框套小卡片、动词解说副标题或全图散落超 ~35–40 个自然语言词，美观与专业分压至 `≤65` 并列为 `major`；<br>2. **反电路板化 / 禁飞线喧宾夺主：** 若任一子图 `(a)/(b)/(c)` 主体退化为微小胶囊/算子圆圈（`<30 px`）配大跨度绕场正交折线或跨栏平行虚线束（线长抢占视觉重心、缺乏张量条带/矩阵/网格实体体量），美观与专业分压至 `≤72` 并列为 `major`，强制要求增大特征/网格实体体量、压缩算子为贴身内联（间距 `≤16 px`）、将远距/跨栏长折线改为就近同色端口交接。 |
+| `blind_visual_reader` | **三通联合盲读发现重构（`Label-Off` + `Label-On, Caption-Off` + `AI-Trace`）+ Teaser 原图板校准**<br>1. **Pass 1 — 3 秒无字剪影盲读（`visual_self_sufficiency ≥ 80`）**：先仅凭 `*-silhouette.png` 判断主体是什么、哪些受控条件保持不变（如同一张注册照片/同一标尺）、哪些空间分布或条形长短发生对比/反转（`T5` 偏好反转无需文字即可看到一短一长翻转为一长一短）；<br>2. **Pass 2 — 无图注独立命题读解（`Caption-Free Standalone Clarity`）**：在不给标题与图注的前提下阅读成图，检验纯白底 `E1–E3` 导读微文案是否让首次翻开论文第 1 页的读者一次读懂三件事——**(a) 控制了什么共同输入与预算**、**(b) 为何不同任务/条件呈现出不同的空间现象**、**(c) 下方定量条测量什么变化、以谁为基准、哪项选择发生优劣反转**（注意：视觉证据与导读微文案是**合取关系**，微文案用于阐明已看见现象的科学含义，绝不可用长句替空洞画面硬撑，也不可因过度电报化缩写迫使读者去翻图注才能猜出横条含义）；<br>3. **Pass 3 — 对照 `teaser-board-a..d.png`（*SparseVLM*, *Registers ViT*, *Depth Anything V2*, *VGGT*, *Consistency Models*）抓 AI 海报病灶（`ai_trace_score ≤ 25`）**：严查 `❌/✅` 裁判徽章、感叹号宣传词（`SOTA!`/`Collapse!`）、`>10` 词带句号解说长句、剪贴画图标、浅色 Bento KPI 卡片墙、缩微流程图、无基准虚浮大数字。 | **无字剪影机制重构（`visual_self_sufficiency ≥ 80`）+ 感知 AI 痕迹打分（`ai_trace_score ≤ 25`）+ 方法原图板校准**<br>1. 先只看 `*-silhouette.png` 重构核心物理动作（数量收缩、排序截断、替身跳接、保存细节块强弱差异）；再看无图注成图复述单对象追踪链（`tracked_object_trace`）；<br>2. 对照 `board-a..d.png`（*VGGT*, *PyramidDrop*, *ToMe*, *SAM 2*）严查公式拐杖、UI 圆角胶囊、浅色底板大卡、四格条形码伪特征 `[||||]` 与 90° 虚线电路绕线。 |
+| `scientific_mechanism_auditor` | **实验表逐字对账 & 诚实性审计 + 严禁索要 Figure 3 内部机制或公式 + AI 痕迹独立打分（`≤ 25`）**<br>1. **逐项核对定量真值账本**：核对画布和图注上每一个数字是否与论文实验表/消融表及 `instance.json` 严格一致——包括**比较基准**（主实验基准 vs 消融实验基准，严禁混用）、**变体身份**（联合微调版 vs 冻结主干版）、**预算一致性**（相同计算/保留率预算）、**指标与计时范围**（子模块吞吐加速 vs 端到端加速、新增参数 vs 总参数）以及**数值条几何长度比例**；<br>2. **媒介诚实性审计**：核查示意空间掩码/框/轮廓是否已在图注中诚实声明为 `illustrative`（未冒充模型推理输出或原生分辨率网格）；<br>3. **硬禁令（Anti-Pipeline Rule）**：**严禁要求在 Teaser 中展开逐层剪枝分配、内部相似度匹配、多跳指针链、网络层块结构或任何数学公式**——这些属于 Figure 3！ | **现象级科学保真审计 + 严禁索要画布公式 + AI 痕迹独立复核**<br>1. 对照论文方法章节、`instance.json` 与图注核对剪枝计数、排序、相似度配对、指针接力与恢复强度是否严格自洽；<br>2. **严禁要求往画布补写公式推导**：只要画面视觉关系忠实无误，缺少正式代数方程绝非缺陷；若有局部歧义，必须建议通过图像块身份、几何对齐或视觉关联改进；<br>3. 核查自然照片空间参照诚实声明与 60–110 词图注契约。 |
 
-### 共同评审准则
+## 3. 感知 AI 痕迹打分标尺（`ai_trace_score`，0–100，越低越好）
 
-1. **先查图文分工与反 PPT 化，再查细节：** 顶会论文配图依赖**开放白底画布 + 空间/张量形变 + 标准算子连线（`⊕/⊗/⊤/σ`）+ 极简短名词/数学符号 + `(a)(b)(c)` 图注联动**。对每个局部追问：能否删掉外围卡片框和解释短语，改用对齐、连线或算子符号本身说明？
-2. **评估空间与素材表达：** 三维结构是否真正揭示了层、通道、对应位置、内部选区或几何关系？仅给平面卡片加厚或堆叠无刻度胶囊不加分；真实图像或微缩掩码/框图是否比纯文字卡片更直观地表达了任务差异？
-3. **控制意见数量与信噪比：** 每位评委最多只返回 **3 项**最重要、可定位的问题，不凑数量；不得为了“平衡”假设的他人分数调分。
+两类图统一采用 6 项权重表（`0–4` 级严重度，`ai_trace_score = round(100 * Σ(w_k * s_k / 4))`）。注意：**受控科学对照所必需的同图注册重复（如 *SparseVLM* / *Registers ViT* 在同一照片上对比不同任务条件）属于实验控制，绝不得误判为模板机械重复！**
 
-### 四维评分：每项 0–100
+| 分项指标（key） | 权重 | `method_overview` 审查重点 | `teaser` 审查重点 |
+|---|---:|---|---|
+| `notation_dependency` | **20%** | 用公式/角标代替图像与几何变换 | 用公式或希腊字母赋值（`α=0`）替代可见现象对比 |
+| `template_ui_residue` | **20%** | 圆角小胶囊、按钮徽章、浅色 Bento 分区卡 | Bento KPI 仪表盘、`❌/✅` 勾叉墙、营销徽章卡片 |
+| `synthetic_object_repetition` | **20%** | 四格条形码 `[||||]` 或同质伪特征块 | 剪贴画图标、假热力图、无真实照片/数据的空洞色块 |
+| `connector_routing_artificiality` | **15%** | 90° 虚线绕行总线、跨半张图飞线 | 把 Figure 3 压进 Figure 1 的缩微流程图与多余箭头 |
+| `editorial_over_explanation` | **15%** | 防御性括号补丁、说明书式散文标签 | 感叹号宣传语（`Collapse!`/`SOTA!`）、`>10` 词解说句、有框横幅口号（注：纯白底无框 `E1–E3` `4–8` 词现象/冲突导读短语属顶会正统制图工艺，记 `0` 分不扣分） |
+| `mechanical_visual_rhythm` | **10%** | 等大圆角框机械平铺、缺乏焦点层级 | 缺乏主次尺度的网格卡片堆砌（受控同图实验不扣分） |
 
-| 维度键 | 0–30 | 60 | 80 | 100 |
-|---|---|---|---|---|
-| `aesthetics` 美观/整体观感 | 杂乱、失衡、文字墙或严重 PPT 卡片堆砌 | 基本可读，但仍有明显容器框套框、上疏下密或局部拥挤 | 白底开放构图舒展，主视觉鲜明，比例/色彩/留白/字号成熟 | 极具顶会论文辨识度，视觉动线一气呵成，无多余容器与装饰，几乎无设计短板 |
-| `professionalism` 专业程度 | 素材/符号误导，必要解码缺失，严重截断或穿字 | 基本解码齐全，但含幻灯片式口号标签、局部穿字或角标过小 | 严守论文制图规范，仅含短名词与数学/算子符号，图例/标尺清晰一致，目标栏宽下零碰撞且完全可读 | 出版级（camera-ready）制图水准，符号体系严密自洽，图文配合无需猜测任何编码规则 |
-| `method_explanation` 方法解释 | **0：结合文章仍完全解释不了相关方法**；核心因果错误或仅罗列模块名通常≤30 | **结合文章能大致看懂方法**，但主要靠读图内文字/公式框而非视觉结构 | 结合文章与图注能迅速抓住核心组织、算子作用与对照关系，视觉表达带来明确理解增量 | **与正文及图注高度互证**；用准确凝练的对象变化与算子拓扑一眼揭示核心机制，细节取舍恰到好处 |
-| `richness` 丰富程度 | **流水账框箭头或纯文字卡片堆叠通常≤40** | 有局部细节，但空间/算子层次一般或含重复公式文字 | 宏观主干、局部几何/算子展开与结果对照组织成有机整体，无冗余文字 | 视觉层次凝练而富有洞见，形式与机制深度咬合；不靠堆砌元素或卡片取胜 |
+| `ai_trace_score` 区间 | 等级判定 | 迭代动作硬规则 |
+|---:|---|---|
+| **0 – 15** | 顶级人工出版制图质感（如 *VGGT* / *Depth Anything V2* / *ToMe* 代表作） | 极佳，直接通过 |
+| **16 – 25** | 干净专业的顶会插图，程序生成痕迹极轻微 | **达标通过（PASS 门槛 `≤ 25`）** |
+| **26 – 45** | 可看出程序/AI 脚本痕迹、局部模板感或海报感 | **硬性拦截（MUST REVISE），执行去 AI 化减法重绘** |
+| **46 – 100** | 严重流程图模板感、公式墙或 SaaS 营销海报感 | **退回推倒重排构图，严禁仅做局部挪移修补** |
 
-美观、丰富的高分不能抵消方法因果错误；同样，方法准确也不能掩盖 PPT 卡片化或印刷不可读。
+## 4. 四维出版质量标尺（0–100，越高越好）
 
-## 3. 独立执行
+对 `aesthetics`（美观）、`professionalism`（专业工艺与诚实标注）、`method_explanation`（在 `method_overview` 下评判**机制视觉解释力**；在 `teaser` 下评判 **`claim_communication` 核心发现与科学论证传达力**）、`richness`（有效视觉现象与定量证据丰富度——绝不奖励堆砌公式、箭头或装饰框）按 `0–100` 打分。
 
-使用可用的独立子代理工具（仅发送本文件、同一 `review-packet.md` 和该评委 ID，禁止继承绘图上下文或互看结果）。两个角色（`method_reviewer`、`visual_editor`）并行独立执行；不能由主会话一人分饰两角。
+## 5. 独立评委输出 JSON 结构
 
-评委任务模板：
-
-> 作为 `<judge_id>` 独立评审。读取 `<本文件绝对路径>` 和 `<packet路径>`，先实际查看目标版面比例预览并记录焦点、阅读路径与是否存在 PPT 卡片/文字堆砌，再读相关正文与图注、查看高清原图，按统一四维标准独立评分并保持该角色职责与铁律。默认评价图与正文/图注配合阅读的效果；不要阅读其他评委结果、绘图日志或旧版结论，不修改图稿/skill，不再委派。返回符合下述结构的 JSON，最多提出 3 项最重要问题：每项扣分附可定位证据；补充机制只能建议图形/算子/连线或移入图注，严禁要求往画布贴解释短句或免责标签。
-
-### 每位评委的 JSON
+每位评委最多返回 **3–4 项**最关键问题（只要存在 `critical`/`major`，或 `ai_trace_score > 25`，或 `blind_visual_reader` 的 `visual_self_sufficiency < 80`，`verdict` **必须**为 `revise`）。在 `teaser` 角色下，`blind_reading.tracked_object_trace` 记录**跨受控面板与定量条的对比追踪链（`contrast_trace`）**：
 
 ```json
 {
-  "judge_id": "visual_editor",
-  "revision": "case-r1",
-  "viewed_image": "/absolute/path/case-r1.png",
-  "evidence_read": ["论文方法章节/公式位置及版面预览路径"],
-  "first_impression": "目标版面下第一视觉焦点、是否呈开放论文图而非PPT卡片、主次与阅读路径",
-  "dimensions": {
-    "aesthetics": {"score": 75, "reason": "解释分数", "evidence": ["区域/对象及观察"]},
-    "professionalism": {"score": 75, "reason": "解释分数", "evidence": ["区域/对象及观察"]},
-    "method_explanation": {"score": 78, "reason": "解释分数", "evidence": ["图上关系与论文/图注对应"]},
-    "richness": {"score": 76, "reason": "解释分数", "evidence": ["具体空间/算子层次或冗余表现"]}
+  "judge_id": "blind_visual_reader",
+  "revision": "case-teaser-r1",
+  "viewed_image": "/absolute/path/case-teaser-r1.png",
+  "evidence_read": ["case-teaser-r1-silhouette.png", "case-teaser-r1-blind-page.png", "case-teaser-r1.png", "teaser-board-a-same-input-contrast.png", "teaser-board-b-phenomenon-plus-metric.png"],
+  "first_impression": "10pt 真实版面比例下的 3 秒第一视觉印象、白底呼吸感与人类顶会 Teaser 质感判断",
+  "ai_trace_audit": {
+    "ai_trace_score": 16,
+    "visual_self_sufficiency": 85,
+    "criteria": {
+      "notation_dependency": {"severity": 0, "note": "零公式，靠同图空间掩码与反向长短条传达"},
+      "template_ui_residue": {"severity": 0, "note": "纯白底无卡片、无胶囊、无勾叉徽章"},
+      "synthetic_object_repetition": {"severity": 1, "note": "真实注册图像样本与局部细节图例"},
+      "connector_routing_artificiality": {"severity": 0, "note": "零流程连线，全靠共轴对齐"},
+      "editorial_over_explanation": {"severity": 1, "note": "仅保留简短定量读数"},
+      "mechanical_visual_rhythm": {"severity": 1, "note": "上方大幅视觉对照与下方紧凑反转条主次分明"}
+    }
   },
-  "strengths": ["值得保留的具体优点"],
-  "issues": [{"id": "V1", "dimension": "aesthetics", "severity": "major", "location": "图中区域/对象", "observation": "实际问题及阅读阻碍", "suggestion": "具体图形/去框/算子/图注改法", "tradeoff": "可能代价"}],
-  "preserve": ["不要因改图丢掉的关系"],
-  "verdict": "revise"
+  "blind_reading": {
+    "visual_thesis": "先写 3 秒无字剪影看懂的受控对比与反转发现，再写完整无图注图命题",
+    "tracked_object_trace": "从共享输入到不同条件下的空间变化面板，再到下方共轴对齐定量条的完整对照链",
+    "anchor_comparison": "与 SparseVLM Fig.1、Depth Anything V2 Fig.1 等顶会 Teaser 原图的逐项对比",
+    "uncertain_relations": []
+  },
+  "dimensions": {
+    "aesthetics": {"score": 86, "reason": "评分依据", "evidence": ["具体视觉观察"]},
+    "professionalism": {"score": 86, "reason": "评分依据", "evidence": ["版面比例与数据条精度证据"]},
+    "method_explanation": {"score": 87, "reason": "核心发现与跨任务冲突论证传达力依据", "evidence": ["受控对比与偏好反转证据"]},
+    "richness": {"score": 87, "reason": "评分依据", "evidence": ["真实摄影空间对比与双任务实验证据"]}
+  },
+  "strengths": ["必须保留的核心优点"],
+  "issues": [],
+  "preserve": ["下一轮严禁破坏的已有视觉优势"],
+  "verdict": "ready"
 }
 ```
 
-`severity` 为 `critical` / `major` / `minor`；`verdict` 为 `ready` / `revise` / `insufficient_evidence`。
+## 6. 无规则图灵对抗否决门（`adversarial_turing_critic` — 打破古德哈特规则回音室，`v0.24.0`）
 
-## 4. 综合意见与正交冲突裁决
+当评委与作者共享同一份内部规则手册（`SKILL.md` / `teaser-grammar.md`）时，极易发生**古德哈特定律失灵**——图稿清空了手册列出的第一代病灶（胶囊框、底色卡、公式墙），却用“隐形网页 KPI 抬头、圆角照片缩略图、12 顶点伪分割三角、无轴网页进度条、微型象形猜谜图标”拼出人眼一秒识破的**第二代前端仪表盘式 SVG**，而规则内评委仍给出高分。
 
-用 `scripts/aggregate_jury.py <round-dir> --revision <id> --image <absolute-path>` 汇总 `method_reviewer.json` 与 `visual_editor.json`。默认两评委等权、四维等权；任一维度两人**分差 `≥ 15`** 标为分歧，由主代理按证据裁决，不要求评委改分迎合。
+为此，在 `scientific_teaser` 配置（或启用 `--require-turing`）下，必须额外运行**第三位完全不接触任何内部规则文档的独立图灵对抗评委 `adversarial_turing_critic`**：
+- **严格允许的唯一输入（仅 4 张图，零规则文本）**：
+  1. `image_1.png`：候选图稿（使用中性文件名，不暴露轮次或内部代号）；
+  2. `image_2.png`：嵌入真实 `10 pt` 论文版面比例的候选预览图；
+  3. `image_3.png` 与 `image_4.png`：**剔除了一切 `Move:` 教学批注的纯顶会人类原图参考板**（`turing-ref-board-a.png`, `turing-ref-board-b.png`）。
+- **严格禁止提供的输入**：严禁提供 `SKILL.md`、`teaser-grammar.md`、`jury-review.md`、`visual-first-v2.json`、SVG 源码、旧轮次分数或任何“允许的微文案槽位/原语清单”。
+- **输出结构（`adversarial_turing_critic.json`）与一票否决权**：输出 `turing_ai_score`（`0–100`，`0` = 与人类研究者发表在顶会的自然论文图视觉不可区分，`100` = 强烈机器模板感）及局部可观察对比证据 `observations` 与 `candidate_image_sha256`。**该分数严禁与常规评委分数求平均**：只要 `turing_ai_score > 25`（或缺失/哈希过期），`aggregate_jury.py` 必须一票否决（`publication_ready = false`）。
 
-主代理将问题合并写入 `decision.md`，固定裁决优先级：
-1. **科学因果与机制准确性优先**（`method_reviewer` 指出的有据算子/流向错误必须修）；
-2. **必须用论文级视觉语言实现修复**（按 `visual_editor` 要求：用几何对象变化、`⊕/⊗/σ` 算子连线、微缩图像或 `(a)(b)(c)` 图注卸载来修，**绝不允许为了回应 `method_reviewer` 而往图里加文字卡片或免责副标题**）；
-3. **每轮聚焦 2–4 项核心改动**，同步检查改后全图词数和容器数量是否下降而非膨胀。
+## 7. 硬门槛聚合与停止条件（`scripts/aggregate_jury.py`）
 
-需要可切换的图稿/分数对照时，运行 `scripts/render_jury_report.py <round-1> <round-2> --output <report.html> --selected <revision>`。
-
-## 5. 重绘预算、策略切换与停止条件
-
-| 瓶颈 | 优先动作 | 禁止的偷懒动作 |
-|---|---|---|
-| 画面像 PPT 解说页 / 卡片墙 | 拆除外围圆角背景框与顶栏横幅，留白排布主体，用 `(a)(b)(c)` 对接图注，把动词副标题全卸入图注 | 只缩小字号或把大框拆成更多小胶囊 |
-| 公式框或文字承担主要解释 | 将加权、门控、内积、拼接改为连线上的 `⊕ / ⊗ / ⊤ / σ` 算子圆圈或同源对象前后状态对比 | 用无含义装饰图标替代，或删掉符号导致流向断裂 |
-| 知识/因果缺口 | 回读原文公式/算法，修正箭头起点终点、张量对应位置或算子顺序 | 贴一段括号免责小字声明了事 |
-| 论文版面下角标过小、走线拥挤 | 固定尺寸内去重重复公式、合并共线通道、拓宽栏间留白 | 盲目扩大画布或整体压小字体 |
-| 局部子图电路板化 / 走线比例过大 | 将微小文字框升级为多行特征矩阵条带/3D 块/稠密网格，算子贴身内联（间距 `8–16 px`），绕场与跨栏长折线改为就近同色端口徽章交接 | 为追求物理不断线继续加折弯绕行，或仅把线条调细调淡 |
-
-- 普通交付默认预算为**最多 2 次评审驱动重绘**；首轮存在可执行瓶颈（如机制偏差、PPT 卡片化、穿字越界）时至少完成一次重绘与两位独立评委复评。
-- 默认数值工作参考为：总均分 `≥ 80`、各维均值 `≥ 75`、方法解释均值 `≥ 80`、两份证据完整且零 `critical`。未解决的 `critical` 或明显的 PPT 文字堆砌必须处理；无 `critical`、职责完整、主要瓶颈已解决且继续微调收益有限时即可选版停止。
-- 交付：选定图稿、版面比例预览、配套图注、各轮四维/总分与策略、已解决及保留披露的问题。
+`publication_ready` 必须**同时**满足：
+1. 确定性硬检查通过（`scene_validation.passed == true` 且 `check_svg.py` 在对应 profile 下 `0 errors`，含 `T24` 二阶检查）；
+2. `unresolved_critical == 0` 且 `unresolved_major == 0`，双评委均返回 `verdict == "ready"`；
+3. **AI 痕迹硬门槛通过**：`ai_trace_score` 均值 **`≤ 25`**（在 `teaser` 角色下，**两位评委各自均须 `≤ 25`**；在 `method_overview` 下单评委最高 `≤ 30`）；
+4. **无规则图灵对抗一票否决门通过**（`scientific_teaser` 或 `--require-turing` 下强制）：独立零规则 `adversarial_turing_critic` 的 **`turing_ai_score ≤ 25`** 且图像 SHA-256 哈希一致；
+5. **纯视觉自解释硬门槛通过**：`blind_visual_reader` 的 `visual_self_sufficiency` **`≥ 80`**，且 `uncertain_relations` 为空（`0` 未决核心视觉歧义）；
+6. 四维总均分 `≥ 80`、各维均值 `≥ 75`、`method_explanation`（Teaser 下为发现传达力）均值 `≥ 80`。

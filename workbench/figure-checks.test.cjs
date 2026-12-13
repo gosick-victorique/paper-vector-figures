@@ -37,4 +37,280 @@ test('checks flag long multi-bend spaghetti wires and whole-figure wire dominanc
  const report=C.analyze({width:1200,height:740,connections:wires});
  assert.equal(report.issues.some(i=>i.code==='spaghetti-wire'&&i.ids[0]==='w1'),true);
  assert.equal(report.issues.some(i=>i.code==='wire-dominance'),true);
+ const typed=C.analyze({width:1200,height:740,equations:[{id:'m1',role:'inline_symbol'},{id:'m2',role:'inline_symbol'},{id:'m3',role:'operator'},{id:'eq1',role:'display_equation'}],connections:wires.map((w,i)=>i===0?{...w,role:'bypass'}:w)});
+ assert.equal(typed.issues.some(i=>i.code==='excessive-equations'),false);
+ assert.equal(typed.issues.some(i=>i.code==='spaghetti-wire'),false);
+});
+test('checks catch AI-trace inline operator equations, pill badge overload, and pastel zone cards',()=>{
+ const eqs=[
+  {id:'e1',role:'inline_symbol',source:'f_i = \\sum_h q_h^T k_h / \\sqrt{d_h}'},
+  {id:'e2',role:'inline_symbol',source:'\\alpha_t = \\sigma(u^T r_t + v)'},
+  {id:'e3',role:'inline_symbol',source:'\\pi(7)=11 \\Rightarrow \\pi^*(6)=11'}
+ ];
+ const report=C.analyze({width:1200,height:740,equations:eqs,pillBadges:['p1','p2','p3','p4','p5','p6','p7','p8','p9'],pastelZones:['z1','z2','z3']});
+ assert.equal(report.issues.some(i=>i.code==='excessive-equations'),true);
+ assert.equal(report.issues.some(i=>i.code==='ui-pill-badges'),true);
+ assert.equal(report.issues.some(i=>i.code==='pastel-zone-cards'),true);
+ assert.equal(report.aiTrace.formulaExpressions,3);
+});
+test('teaser profiles enforce zero-formula, anti-poster badges/hype, unrounded wire cap, and allow valid metric literals',()=>{
+ assert.throws(()=>C.analyze({width:1770,height:780},{profile:'nonexistent_profile'}));
+ const validTeaser=C.analyze({
+  width:1770,height:780,
+  texts:[
+   text('m1',{x:10,y:10,w:80,h:20},{text:'TAP-J'}),
+   text('m2',{x:100,y:10,w:60,h:20},{text:'+2.3K',purpose:'metric'}),
+   text('m3',{x:180,y:10,w:80,h:20},{text:'50% kept',purpose:'metric'}),
+   text('m4',{x:280,y:10,w:100,h:20},{text:'53.7 box AP',purpose:'metric'}),
+   text('m5',{x:400,y:10,w:90,h:20},{text:'Enc 1.32×',purpose:'metric'}),
+   text('m6',{x:510,y:10,w:50,h:20},{text:'−0.1',purpose:'metric'})
+  ]
+ },{profile:'pictorial_teaser'});
+ assert.deepEqual(validTeaser.issues,[]);
+ assert.equal(validTeaser.figureRole,'teaser');
+
+ const posterSmells=C.analyze({
+  width:1000,height:500,
+  texts:[
+   text('v1',{x:10,y:10,w:80,h:20},{text:'❌ Baseline'}),
+   text('v2',{x:100,y:10,w:80,h:20},{text:'✅ Ours'}),
+   text('h1',{x:200,y:10,w:90,h:20},{text:'Collapse!'}),
+   text('f1',{x:310,y:10,w:80,h:20},{text:'α = 0'})
+  ],
+  connections:[{id:'w-over',from:'a',to:'b',role:'callout',box:{x:0,y:0,w:401,h:10},points:[{x:0,y:0},{x:401,y:0}]}]
+ },{profile:'teaser'});
+ const codes=posterSmells.issues.map(i=>i.code);
+ assert.ok(codes.includes('teaser-verdict-badge'));
+ assert.ok(codes.includes('teaser-hype-slogan'));
+ assert.ok(codes.includes('excessive-equations'));
+ assert.ok(codes.includes('all-wire-burden'));
+ assert.ok(posterSmells.issues.every(i=>i.severity==='error'));
+
+ const exactBoundary=C.analyze({
+  width:1000,height:500,
+  connections:[{id:'w-ok',from:'a',to:'b',role:'flow',box:{x:0,y:0,w:400,h:10},points:[{x:0,y:0},{x:400,y:0}]}]
+ },{profile:'teaser'});
+ assert.equal(exactBoundary.issues.some(i=>i.code==='all-wire-burden'&&i.severity==='error'),false);
+
+ const editorialR3=C.analyze({
+  width:1770,height:850,
+  texts:[
+   text('a1',{x:20,y:20,w:90,h:18},{text:'(a) TAP-J'}),
+   text('a2',{x:20,y:45,w:180,h:18},{text:'Task register selects patches'}),
+   text('a3',{x:20,y:70,w:80,h:18},{text:'50% kept',purpose:'metric'}),
+   text('a4',{x:420,y:70,w:110,h:18},{text:'+2.3K params',purpose:'metric'}),
+   text('b1',{x:610,y:20,w:120,h:18},{text:'(b) Detection'}),
+   text('b2',{x:610,y:45,w:200,h:18},{text:'Box prediction: object focus'}),
+   text('b3',{x:610,y:70,w:100,h:18},{text:'53.7 box AP',purpose:'metric'}),
+   text('b4',{x:1020,y:70,w:110,h:18},{text:'Encoder 1.32×',purpose:'metric'}),
+   text('c1',{x:1200,y:20,w:140,h:18},{text:'(c) Segmentation'}),
+   text('c2',{x:1200,y:45,w:220,h:18},{text:'Pixel labels: edges and context'}),
+   text('c3',{x:1200,y:70,w:90,h:18},{text:'47.0 mIoU',purpose:'metric'}),
+   text('c4',{x:1610,y:70,w:110,h:18},{text:'Encoder 1.30×',purpose:'metric'}),
+   text('h1',{x:20,y:710,w:360,h:18},{text:'Fixed recovery: accuracy change vs. adaptive TAP-F'}),
+   text('h2',{x:1110,y:710,w:45,h:18},{text:'ΔAP'}),
+   text('h3',{x:1690,y:710,w:55,h:18},{text:'ΔmIoU'}),
+   text('r1',{x:340,y:760,w:90,h:18},{text:'Copy only'}),
+   text('r2',{x:290,y:805,w:140,h:18},{text:'Full detail offset'}),
+   text('d1',{x:1050,y:760,w:40,h:18},{text:'−0.1',purpose:'metric'}),
+   text('d2',{x:810,y:805,w:40,h:18},{text:'−1.0',purpose:'metric'}),
+   text('s1',{x:1240,y:760,w:40,h:18},{text:'−1.6',purpose:'metric'}),
+   text('s2',{x:1660,y:805,w:40,h:18},{text:'−0.1',purpose:'metric'})
+  ]
+ },{profile:'pictorial_teaser'});
+ assert.deepEqual(editorialR3.issues,[]);
+ assert.equal(editorialR3.counts.totalWords,50);
+ assert.equal(editorialR3.counts.visibleChars,264);
+
+ const overExplain=C.analyze({
+  width:1770,height:850,
+  texts:[
+   text('sent',{x:20,y:20,w:480,h:20},{text:'We prune half of the visual patches across every task layer.'}),
+   text('lbl12',{x:20,y:60,w:520,h:20},{text:'One two three four five six seven eight nine ten eleven twelve'}),
+   ...Array.from({length:12},(_,i)=>text('w'+i,{x:20,y:100+i*24,w:180,h:18},{text:'Four short extra words'}))
+  ]
+ },{profile:'pictorial_teaser'});
+ assert.ok(overExplain.issues.some(i=>i.code==='teaser-over-explanation'&&i.severity==='error'&&i.ids.includes('sent')&&i.ids.includes('lbl12')));
+ assert.ok(overExplain.issues.some(i=>i.code==='teaser-word-budget'&&i.severity==='error'));
+
+ // v0.24.0 scientific_teaser: rejects R3-style second-order AI tells (including 120-point collinear subdivided triangle!)
+ const tri3=[[100,100],[200,500],[0,500]],subdivided120=[];
+ for(let e=0;e<3;e++){const a=tri3[e],b=tri3[(e+1)%3];for(let s=0;s<40;s++){const t=s/40;subdivided120.push({x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t});}}
+ const r3SecondOrder=C.analyze({
+  width:1770,height:850,
+  roundedMediaClips:['panel-input','panel-det','panel-seg'],
+  mediaPanels:[{id:'p1',x:20,y:140,w:550,h:550},{id:'p2',x:610,y:140,w:550,h:550},{id:'p3',x:1200,y:140,w:550,h:550}],
+  maskPolygons:[{id:'subdivided-triangle',points:subdivided120}],
+  axislessBarCharts:['recovery-det','recovery-seg'],
+  texts:[
+   text('t1a',{x:20,y:36,w:80,h:18},{text:'(a) TAP-J'}),text('t1b',{x:20,y:119,w:70,h:18},{text:'50% kept'}),text('t1c',{x:470,y:119,w:95,h:18},{text:'+2.3K params'}),
+   text('t2a',{x:610,y:36,w:110,h:18},{text:'(b) Detection'}),text('t2b',{x:610,y:119,w:90,h:18},{text:'53.7 box AP'}),text('t2c',{x:1060,y:119,w:95,h:18},{text:'Encoder 1.32×'}),
+   text('t3a',{x:1200,y:36,w:130,h:18},{text:'(c) Segmentation'}),text('t3b',{x:1200,y:119,w:80,h:18},{text:'47.0 mIoU'}),text('t3c',{x:1650,y:119,w:95,h:18},{text:'Encoder 1.30×'})
+  ]
+ },{profile:'scientific_teaser'});
+ const t24Codes=r3SecondOrder.issues.map(i=>i.code);
+ assert.ok(t24Codes.includes('T24-rounded-media-clip'));
+ assert.ok(t24Codes.includes('T24-cloned-kpi-header'));
+ assert.ok(t24Codes.includes('T24-coarse-mask-polygon'));
+ assert.ok(t24Codes.includes('T24-axisless-bar-chart'));
+ assert.ok(r3SecondOrder.issues.every(i=>i.severity==='error'));
+
+ // Legitimate academic figure with sharp photos, bottom captions, and verified pixel contour passes scientific_teaser cleanly
+ const pixelContour=Array.from({length:48},(_,k)=>({x:100+Math.cos(k*Math.PI/24)*80,y:100+Math.sin(k*Math.PI/24)*80}));
+ const cleanR4=C.analyze({
+  width:1770,height:820,
+  mediaPanels:[{id:'p1',x:5,y:85,w:540,h:540},{id:'p2',x:575,y:10,w:320,h:320},{id:'p3',x:575,y:380,w:320,h:320}],
+  maskPolygons:[{id:'pixel-boundary',points:pixelContour}],
+  texts:[
+   text('c1',{x:220,y:660,w:60,h:16},{text:'Input'}),
+   text('c2',{x:690,y:364,w:90,h:16},{text:'Detection'}),
+   text('c3',{x:680,y:734,w:110,h:16},{text:'Segmentation'}),
+   text('ca',{x:160,y:795,w:360,h:18},{text:'(a) Task-specific patch selection at 50% retention'}),
+   text('cb',{x:1120,y:397,w:380,h:18},{text:'(b) Single-layer pruning: rankings reverse across tasks'}),
+   text('cc',{x:1120,y:795,w:380,h:18},{text:'(c) Multi-layer pruning: smallest losses at 50% retention'})
+  ],
+  phenomenonAreaRatio:.7391
+ },{profile:'scientific_teaser'});
+ assert.deepEqual(cleanR4.issues,[]);
+
+ // v0.27.0 pure_visual_teaser is default for figureRole:'teaser', rejects charts & stripped-metadata coordinate axes, and enforces >=42% visible visual evidence union
+ const defaultTeaserReject=C.analyze({
+  width:1770,height:820,
+  mediaPanels:[{id:'p1',x:5,y:85,w:540,h:540}],
+  coordinatePlots:['panel-bc-scientific-plots'],
+  texts:[text('ca',{x:160,y:795,w:240,h:18},{text:'(a) Input image'})]
+ },{figureRole:'teaser'});
+ assert.equal(defaultTeaserReject.profile,'pure_visual_teaser');
+ assert.ok(defaultTeaserReject.issues.some(i=>i.code==='T25-unexpected-chart-in-pure-teaser'&&i.severity==='error'));
+ assert.ok(defaultTeaserReject.issues.some(i=>i.code==='T27-insufficient-visual-evidence'&&i.severity==='error'));
+
+ const strippedAxesReject=C.analyze({
+  width:1770,height:860,unitsPerMm:10,
+  mediaPanels:[{id:'p1',x:15,y:40,w:1700,h:760}],
+  openAxisSegments:[
+   {id:'xspine',x1:1070,y1:300,x2:1700,y2:300},
+   {id:'t1',x1:1100,y1:300,x2:1100,y2:312},
+   {id:'t2',x1:1350,y1:300,x2:1350,y2:312},
+   {id:'t3',x1:1600,y1:300,x2:1600,y2:312}
+  ],
+  texts:[
+   text('n1',{x:1095,y:320,w:18,h:14},{text:'0'}),
+   text('n2',{x:1345,y:320,w:24,h:14},{text:'1.0'}),
+   text('n3',{x:1595,y:320,w:24,h:14},{text:'2.0'})
+  ]
+ },{profile:'pure_visual_teaser'});
+ assert.ok(strippedAxesReject.issues.some(i=>i.code==='T25-unexpected-chart-in-pure-teaser'&&i.severity==='error'));
+
+ const pureVisualR7=C.analyze({
+  width:1770,height:860,unitsPerMm:10,
+  mediaPanels:[
+   {id:'in',x:15,y:170,w:520,h:520},
+   {id:'f1',x:590,y:40,w:365,h:365},{id:'f2',x:990,y:40,w:365,h:365},{id:'f3',x:1390,y:40,w:365,h:365},
+   {id:'a1',x:590,y:452.5,w:365,h:365},{id:'a2',x:990,y:452.5,w:365,h:365},{id:'a3',x:1390,y:452.5,w:365,h:365}
+  ],
+  maskPolygons:[{id:'pixel-boundary',points:pixelContour}],
+  texts:[
+   text('h1',{x:700,y:18,w:140,h:16},{text:'Classification'}),
+   text('h2',{x:1080,y:18,w:170,h:16},{text:'Object Detection'}),
+   text('h3',{x:1460,y:18,w:210,h:16},{text:'Semantic Segmentation'}),
+   text('ca',{x:160,y:710,w:200,h:18},{text:'(a) Input image'}),
+   text('cb',{x:960,y:426,w:380,h:18},{text:'(b) Task-agnostic pruning (50% kept)'}),
+   text('cc',{x:930,y:838,w:440,h:18},{text:'(c) Task-Adaptive Pruning (Ours, 50% kept)'})
+  ]
+ },{figureRole:'teaser'});
+ assert.equal(pureVisualR7.profile,'pure_visual_teaser');
+ assert.deepEqual(pureVisualR7.issues,[]);
+
+ // v0.27.0 T26 & T27: missing media fails closed on visual evidence, >5 or rounded/oversized concept surfaces fail, >=6 single-scene clones fail, flat 2x4 uniform image piles fail T27-flat-image-grid-monotony even across multiple scenes or with detached header squares, and three-act narrative visual teaser passes cleanly
+ const missingMediaTeaser=C.analyze({width:1770,height:920,texts:[text('ca',{x:100,y:900,w:180,h:18},{text:'(a) Empty teaser'})]},{figureRole:'teaser'});
+ assert.ok(missingMediaTeaser.issues.some(i=>i.code==='T27-insufficient-visual-evidence'&&i.severity==='error'));
+
+ const badConceptsTeaser=C.analyze({
+  width:177,height:92,unitsPerMm:1,
+  mediaPanels:[{id:'p1',x:.5,y:13,w:176,h:74}],
+  conceptSurfaces:[
+   {id:'c1',x:10,y:2,w:18,h:9,rxMm:1.2},
+   {id:'c2',x:30,y:2,w:18,h:9,rxMm:0},
+   {id:'c3',x:50,y:2,w:18,h:9,rxMm:0},
+   {id:'c4',x:70,y:2,w:18,h:9,rxMm:0},
+   {id:'c5',x:90,y:2,w:18,h:9,rxMm:0},
+   {id:'c6',x:100,y:12,w:76,h:76,rxMm:0}
+  ]
+ },{profile:'pure_visual_teaser'});
+ const badConceptCodes=badConceptsTeaser.issues.map(i=>i.code);
+ assert.ok(badConceptCodes.includes('concept-surfaces'));
+ assert.ok(badConceptCodes.includes('T26-rounded-concept-surface'));
+ assert.ok(badConceptCodes.includes('T26-concept-area-overflow'));
+
+ const monotonousClones=C.analyze({
+  width:1770,height:885,unitsPerMm:10,
+  mediaPanels:[
+   {id:'in',x:15,y:172,w:530,h:530,sceneId:'same-photo'},
+   {id:'f1',x:590,y:43,w:365,h:365,sceneId:'same-photo'},{id:'f2',x:990,y:43,w:365,h:365,sceneId:'same-photo'},{id:'f3',x:1390,y:43,w:365,h:365,sceneId:'same-photo'},
+   {id:'a1',x:590,y:474,w:365,h:365,sceneId:'same-photo'},{id:'a2',x:990,y:474,w:365,h:365,sceneId:'same-photo'},{id:'a3',x:1390,y:474,w:365,h:365,sceneId:'same-photo'}
+  ]
+ },{profile:'pure_visual_teaser'});
+ assert.ok(monotonousClones.issues.some(i=>i.code==='T26-single-scene-monotony'&&i.severity==='error'));
+
+ const flatMultiSceneGrid=C.analyze({
+  width:177,height:87.5,unitsPerMm:1,
+  mediaPanels:[
+   {id:'a0',x:.5,y:8.2,w:42,h:36,sceneId:'sceneA'},{id:'a1',x:46.5,y:8.2,w:42,h:36,sceneId:'sceneA'},{id:'a2',x:90.5,y:8.2,w:42,h:36,sceneId:'sceneA'},{id:'a3',x:134.5,y:8.2,w:42,h:36,sceneId:'sceneA'},
+   {id:'b0',x:.5,y:46.2,w:42,h:36,sceneId:'sceneB'},{id:'b1',x:46.5,y:46.2,w:42,h:36,sceneId:'sceneB'},{id:'b2',x:90.5,y:46.2,w:42,h:36,sceneId:'sceneB'},{id:'b3',x:134.5,y:46.2,w:42,h:36,sceneId:'sceneB'}
+  ],
+  conceptSurfaces:[
+   {id:'tiny1',x:89.5,y:2.9,w:5,h:5,rxMm:0},
+   {id:'tiny2',x:97.5,y:2.9,w:5,h:5,rxMm:0}
+  ],
+  connections:[
+   {id:'arr1',from:'tiny1',to:'tiny2',role:'flow',box:{x:95,y:5,w:2,h:1},points:[{x:95,y:5.4},{x:97,y:5.4}]}
+  ]
+ },{figureRole:'teaser'});
+ assert.ok(flatMultiSceneGrid.issues.some(i=>i.code==='T27-flat-image-grid-monotony'&&i.severity==='error'));
+ assert.equal(flatMultiSceneGrid.aiTrace.flatImageGridMonotony,true);
+
+ const narrativeTeaser=C.analyze({
+  width:177,height:81,unitsPerMm:1,
+  mediaPanels:[
+   {id:'hero-scene',x:1,y:1,w:67.2,h:57.6,sceneId:'urban'},
+   {id:'detail-fixed',x:1,y:60.2,w:32.4,h:12.6,sceneId:'urban'},
+   {id:'detail-adaptive',x:35.8,y:60.2,w:32.4,h:12.6,sceneId:'urban'},
+   {id:'det-panorama',x:130.5,y:21,w:45.5,h:24.7,sceneId:'urban'},
+   {id:'seg-field',x:135.4,y:52,w:40.6,h:23.2,sceneId:'urban'}
+  ],
+  mediaFragments:[
+   {id:'tok-strip',x:70.8,y:21.8,w:5.4,h:32.4},
+   {id:'cls-frag',x:109,y:1.5,w:31.4,h:17},
+   {id:'det-frag',x:109,y:28.15,w:15.6,h:9.9},
+   {id:'seg-frag',x:109,y:53,w:15,h:12.3}
+  ],
+  conceptSurfaces:[
+   {id:'reg-a',x:76.1,y:12.6,w:4.8,h:4.8,rxMm:0},
+   {id:'reg-b',x:89.1,y:18.85,w:4.8,h:4.8,rxMm:0},
+   {id:'reg-c',x:102.1,y:12.6,w:4.8,h:4.8,rxMm:0},
+   {id:'shared-core',x:80,y:21,w:23,h:36.5,rxMm:0}
+  ],
+  connections:[
+   {id:'c1',from:'tok-strip',to:'shared-core',role:'flow',box:{x:77,y:39,w:2.45,h:1},points:[{x:77,y:39.25},{x:79.45,y:39.25}]},
+   {id:'c2',from:'shared-core',to:'cls-frag',role:'flow',box:{x:103.65,y:16.55,w:4.75,h:6.25},points:[{x:103.65,y:22.8},{x:108.4,y:16.55}]},
+   {id:'c3',from:'shared-core',to:'det-frag',role:'flow',box:{x:103.65,y:33.35,w:4.6,h:2.95},points:[{x:103.65,y:36.3},{x:108.25,y:33.35}]},
+   {id:'c4',from:'shared-core',to:'seg-frag',role:'flow',box:{x:103.65,y:51.8,w:4.6,h:4.5},points:[{x:103.65,y:51.8},{x:108.25,y:56.3}]},
+   {id:'c5',from:'det-frag',to:'det-panorama',role:'flow',box:{x:125.35,y:33,w:4.35,h:1},points:[{x:125.35,y:33.35},{x:129.7,y:33.35}]},
+   {id:'c6',from:'seg-frag',to:'seg-field',role:'flow',box:{x:125.2,y:63,w:9.3,h:1},points:[{x:125.2,y:63.6},{x:134.5,y:63.6}]}
+  ],
+  texts:[
+   text('t1',{x:74,y:2,w:35,h:3},{text:'One active control token'}),
+   text('t2',{x:2,y:74,w:30,h:3},{text:'Static baseline'}),
+   text('t3',{x:37,y:74,w:30,h:3},{text:'Adaptive selection'}),
+   text('t4',{x:83,y:65,w:18,h:3},{text:'50% kept'}),
+   text('t5',{x:148,y:3,w:24,h:3},{text:'Classification'}),
+   text('t6',{x:136,y:47,w:34,h:3},{text:'Object detection'}),
+   text('t7',{x:136,y:76,w:38,h:3},{text:'Semantic segmentation'})
+  ]
+ },{figureRole:'teaser'});
+ assert.equal(narrativeTeaser.profile,'pure_visual_teaser');
+ assert.deepEqual(narrativeTeaser.issues,[]);
+ assert.equal(narrativeTeaser.aiTrace.flatImageGridMonotony,false);
+ assert.ok(narrativeTeaser.aiTrace.dominantPanelAreaRatio>=3.4);
+ assert.ok(narrativeTeaser.aiTrace.visualEvidenceAreaRatio>=.48);
 });

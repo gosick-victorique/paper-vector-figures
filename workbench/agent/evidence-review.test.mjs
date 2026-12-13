@@ -6,7 +6,7 @@ import path from 'node:path';
 import Evidence from '../evidence-contract.js';
 import Scene from '../scene-factory.js';
 import Commands from '../editor-commands.js';
-import {createReviewCoordinator,roles,runReviewer} from './independent-review.mjs';
+import {createReviewCoordinator,projectSnapshotForRole,roles,runReviewer} from './independent-review.mjs';
 import {createDraftSession} from './draft-session.mjs';
 import Adoption from './adoption.js';
 const report=()=>({summary:'独立检查已完成',findings:[],limitations:[]});
@@ -81,10 +81,21 @@ test('metadata-only bind_evidence preserves visual render/check while invalidati
  // Once maxRounds is exhausted on a completed current-revision review, empty warnings still reject, while explicit warnings commit as escalated.
  await assert.rejects(call('commit',write('no-warning',{summary:'x',warnings:[]})),/warnings/);
  await call('commit',write('escalated-commit',{summary:'已完成两轮修订，保留一处构图争议供人工确认',warnings:['结构评审对单模块布局仍有争议，请人工核对预览。']}));
- const dossier=draft.result.draft.dossier;assert.equal(dossier.escalated,true);assert.equal(dossier.review.verdict,'revise');
+ const dossier=draft.result.draft.dossier;assert.equal(dossier.escalated,true);assert.equal(dossier.publicationReady,false);assert.equal(dossier.status,'draft_available');assert.equal(dossier.review.verdict,'revise');
+ const blindSnap=projectSnapshotForRole(roles.find(r=>r.id==='visual_editorial'),{scene:state.nodes,sources:Evidence.sources(task),bindings:{'ai-module':binding()},purpose:'secret designer intent'});
+ assert.equal(blindSnap.bindings,undefined);assert.equal(blindSnap.purpose,undefined);assert.equal(blindSnap.sources[0].text,undefined);assert.equal(blindSnap.sources[0].withheldForBlindVisualReview,true);
  const adopted=Commands.adopt(state,task,draft.result);assert.ok(adopted.nodes['ai-module']);
  // Export failure or unreviewed revision still strictly rejects even when escalated=true.
  assert.throws(()=>Evidence.validateCommit({...dossier,review:{...dossier.review,exportCheck:{status:'failed',error:'bad pdf'}}},adopted,task),/未通过/);
  assert.throws(()=>Evidence.validateCommit({...dossier,escalated:false},adopted,task),/未通过/);
  void failExport;
+});
+test('high aiTraceScore (>25) or low visualSelfSufficiency (<80) strictly blocks review pass even with zero findings',async t=>{
+ const dir=await temp(t),{state,task}=setup(),snapshot={revision:3,scene:state.nodes,sources:Evidence.sources(task)};
+ const highAi=createReviewCoordinator({dir,config:{model:'test'},reviewer:async({role})=>({report:{...report(),aiTraceScore:role.id==='visual_editorial'?48:20,visualSelfSufficiency:85},threadId:role.id,model:'test'})});t.after(()=>highAi.close());
+ const r1=await highAi.start(snapshot,Buffer.from('PNG')),done1=await highAi.wait(r1.id,1000);
+ assert.equal(done1.status,'completed');assert.equal(done1.verdict,'revise');assert.equal(done1.aiTraceScore,34);assert.ok(done1.blockers>=1);
+ const dir2=await temp(t),cleanAi=createReviewCoordinator({dir:dir2,config:{model:'test'},reviewer:async({role})=>({report:{...report(),aiTraceScore:16,visualSelfSufficiency:88},threadId:role.id,model:'test'})});t.after(()=>cleanAi.close());
+ const r2=await cleanAi.start(snapshot,Buffer.from('PNG')),done2=await cleanAi.wait(r2.id,1000);
+ assert.equal(done2.status,'completed');assert.equal(done2.verdict,'pass');assert.equal(done2.aiTraceScore,16);
 });

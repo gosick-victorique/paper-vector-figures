@@ -26,27 +26,21 @@ When comparing compact layouts, track the main font size, smallest necessary mar
 
 For excessive whitespace, distinguish useful separation and object recognition from empty gaps within modules. Bring related objects and labels together, tighten title-to-subject gaps, crop regions to their content, then reconsider container proportions. Equal-height boxes and preset aspect ratios should not preserve empty regions; decorative elements should not fill them. Recheck joins, insets, and dense labels after compression. Restore local space when congestion appears.
 
-## Open-canvas paper grammar vs. PPT slide cards
+## Open-canvas visual argument vs. Bento & Invisible-Bento traps
 
-Compose directly on a clean white canvas (`#FFFFFF`) like top-venue computer science papers—NOT as a Bento-box dashboard or slide deck.
+Compose directly on a clean white canvas (`#FFFFFF`) around **one dominant visual thesis and asymmetric hierarchy**:
 
-- **No outer Bento region cards or banner headers.** Do not wrap every stage in a tinted/bordered `<rect>` with a bold banner title (`Register Bank & Input`, `Readout & Regimes`) and nested sub-cards. Separate stages with whitespace, alignment, dataflow topology, subtle dashed callout boundaries only where local zoom requires them, and compact `(a)`, `(b)`, `(c)` subfigure markers anchored to the caption.
-- **Strict 4-category canvas text allowlist (≤ 35 multi-letter words whole-figure target).** Keep on-canvas text strictly to:
-  1. **Object/module short nouns** (`1–2 words`, e.g., `ViT Block`, `Dense Head`, `Task Bank`);
-  2. **Mathematical variables & indices** (`X^(1)`, `r_t^(l)`, `δ_i`, `π*(i)`);
-  3. **Canonical operator glyphs** (`⊕`, `⊗`, `⊙`, `⊤`, `σ`, `LN`, `arg max`, `top-k`);
-  4. **Subfigure/scale keys** (`(a)`, `(b)`, `0`, `1`).
-- **Mandatory caption offload.** Ban verb-phrase commentary (`bypasses ViT`, `omits mid-layer δ`, `restores offset`), bullet/pipe micro-slogans (`Broad cover · restores +δ`), parameter boasts (`+0 proj. params`), and parenthetical caveats (`(Schematic 4×4 patch grid)`) from the SVG canvas—move 100% of them into the `(a)/(b)/(c)` caption!
-- **Operator graphs & visual thumbnails over equation/text cards.** Express `x̂ = x + α·δ` as inline operators feeding `[σ] → (⊗) → (⊕)` between substantial tensor/feature blocks rather than writing an equation box; express task regimes (`Seg` vs. `Det`) with visual mask/box thumbnails beside `α` rather than stacked text cards.
-- **Mute-first verification.** Before adding noun labels, inspect the figure with only geometry, arrows, and math/operator symbols: if the core transformation or bypass is unclear, fix the geometry or wiring rather than adding explanatory words.
+- **Reject both bordered Bento card walls AND Invisible-Bento equal-column triptychs.** Do not wrap stages in titled rounded banner boxes, AND do not slice a figure into three equal-weight vertical columns (`(a) | (b) | (c)`) where a local layer zoom (`l_1`) masquerades as the next sequential time step. Instead, build a continuous primary spine across the canvas, attach local expansions via **magnifying callout frusta (`callout` role, visually distinct from dataflow arrows)**, and allow **frameless pale semantic zones** (`#F4F7FB` / `#FBF7F2`, `data-zone="semantic"`) when—and only when—removing the zone would erase a real computational regime boundary (e.g., frozen vs. trainable modules or an off-backbone buffer).
+- **Concise label discipline + Caption Responsibility Contract (`60–110` words default).** Keep canvas text to `1–2 word` module/object nouns, authentic MathJax TeX symbols (`scripts/math_bridge.py`), single-ring operator glyphs, necessary 1-word transition micro-verbs (`rank`, `match`, `restore`) when glyphs alone are ambiguous, and `(a)/(b)` anchors. Ban explanatory sentences, parenthetical caveats (`(Schematic 4×4 grid)`), and parameter boasts (`+0 params`) from the canvas—offload symbol definitions and boundary conditions to a focused caption (`60–110` words target; `>150` words triggers review) without relying on prose to rescue broken visual causality.
+- **Executable Micro-Trace & authentic visual correspondence.** Never draw naive geometric clip-art cartoons (`<ellipse>` + `<polygon>` animals) or hand-colored fake heatmaps. Drive matrices, score bars, budget strips, and pointer chains from a deterministic micro-trace (`trace.py -> instance.json`) paired with real or coherent spatial patch content.
+- **Earned Depth (`< 15%` critical occlusion) & Publication Craft Tokens (`paper-default.json`).** Extrude 3D depth only when the third axis carries real spatial, channel, or layer meaning; prefer zero-occlusion front-facing grids when solid 3D towers would self-occlude key pruned/selected cells. Enforce `400–500` regular/medium sans-serif labels (`8–9 pt`), genuine MathJax TeX glyphs (never `<tspan dy>` fake math), single-pass shared internal grid dividers (`0.35 pt`), object outlines (`0.75 pt`), primary flow strokes (`1.15 pt`), and four semantic color roles (`ink`, `data`, `controller`, `trace`).
 
-### Tensor-body dominance vs. PCB circuit-board wireframes
+### Typed connections & Closed-Port Contract vs. wire chaos
 
-Eliminating text boxes must NOT turn a subfigure into a sparse **electronic schematic / PCB trace maze** of tiny pills (`20–30 px`) connected by long orthogonal wires:
+Prevent circuit-board spaghetti without breaking causal readability:
 
-- **Substantial data/tensor bodies in every subfigure:** Represent token sets, feature maps, keys/queries, and readouts as structured visual bodies—multi-row colored token strips, 3D spatial planes, similarity matrices/bars, restored 2D grids, and visual prediction maps—occupying the visual core of `(a)`, `(b)`, and `(c)` alike. Never shrink tensors into tiny text pills floating in empty white space.
-- **Tightly abutted / inline operators (`8–18 px` connectors):** Treat `LN`, `W_q`, `W_k`, `⊗`, `⊖`, `⊕`, `σ`, and `argmax` as compact inline joints directly adjacent to the tensors they transform, keeping sequential arrows short (`8–18 px`) and straight.
-- **Port-badge handoff over wrap-around or cross-panel traces:** Do NOT route `120–240 px` multi-bend dogleg wires around the top/bottom of a subfigure or snake parallel dashed corridors across `(a)|(b)|(c)` dividers merely to keep every shared variable physically unbroken. Instead, emit a compact color-coded port token / tuple badge at the source (`(π(i), δ_i)`) and pick up the matching color-coded token locally at the consumer (`x_i ⊖ x_{π(i)}`, `α_t ⊗ δ_i`).
+- **Substantial research objects with typed connections:** Anchor every view in meaningful visual representations (patch grids, numeric-driven matrices, feature strips, prediction maps) connected by typed links: `flow` (compact inline connections), `control` (register/gate taps), `bypass` (1–2 architectural bypass rails where skipping encoder blocks is itself a central claim), `correspondence`, and `callout`.
+- **Closed-Port Contract for non-adjacent handoffs:** When replacing wrap-around plumbing wires with color-matched port badges, every emitted port MUST have an explicit producer connection, an unambiguous consumer, and a matching `semantic_ref` (e.g., `argmax → π(6)=7` emitted and consumed cleanly—never leave `argmax` as a dead end).
 
 ## Draw object changes before explanations
 

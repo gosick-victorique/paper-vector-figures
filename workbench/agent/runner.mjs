@@ -1,4 +1,5 @@
 import {Codex} from '@openai/codex-sdk';
+import {existsSync} from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -16,19 +17,26 @@ const outputSchema={
   operations:{type:'array',items:{type:'object',additionalProperties:false,required:['op','id','payload'],properties:{op:{type:'string',enum:['update','insert','remove']},id:{type:'string'},payload:{type:'string'}}}}
  }
 };
+const repoSkillRoot=fileURLToPath(new URL('../..',import.meta.url));
 const skillDefault=path.join(os.homedir(),'.codex','skills','paper-vector-figures');
+export function resolveSkillSource(){
+ if(process.env.FIGURE_SKILL_PATH)return{path:process.env.FIGURE_SKILL_PATH,source:'env'};
+ if(existsSync(path.join(repoSkillRoot,'SKILL.md'))&&existsSync(path.join(repoSkillRoot,'references')))return{path:repoSkillRoot,source:'repository'};
+ return{path:skillDefault,source:'installed'};
+}
 export async function prepareSkill(dir,task={taskType:'generate'}){
- const source=process.env.FIGURE_SKILL_PATH||skillDefault,plan=referencePlan(task);
- const result={version:null,sha256:null,main:'',references:[],referenceIndex:[],warnings:[]};
+ const resolved=resolveSkillSource(),source=resolved.path,plan=referencePlan(task);
+ const result={version:null,source:resolved.source,sha256:null,referencesSha256:null,main:'',references:[],referenceIndex:[],warnings:[]};
  if(!plan.includeMain&&!plan.optional.length)return result;
  await fs.mkdir(path.join(dir,'skill','references'),{recursive:true});
  if(plan.includeMain){
   result.main=await fs.readFile(path.join(source,'SKILL.md'),'utf8');
   result.version=result.main.match(/version:\s*"([^"]+)"/)?.[1]||'unknown';result.sha256=createHash('sha256').update(result.main).digest('hex');
   await fs.writeFile(path.join(dir,'skill','SKILL.md'),result.main);
-  // References link to nested cases and image boards; preserve those paths.
-  await fs.cp(path.join(source,'references'),path.join(dir,'skill','references'),{recursive:true,filter:async file=>{const stat=await fs.lstat(file);return !stat.isSymbolicLink()&&(stat.isDirectory()||/\.(md|png|jpe?g|webp|svg)$/i.test(file));}});
+  // References link to nested cases, style tokens and image boards; preserve those paths.
+  await fs.cp(path.join(source,'references'),path.join(dir,'skill','references'),{recursive:true,filter:async file=>{const stat=await fs.lstat(file);return !stat.isSymbolicLink()&&(stat.isDirectory()||/\.(md|json|png|jpe?g|webp|svg)$/i.test(file));}});
   for(const name of plan.inline)result.references.push({name,text:await fs.readFile(path.join(source,'references',name),'utf8')});
+  result.referencesSha256=createHash('sha256').update(result.references.map(r=>r.name+'\n'+r.text).join('\n\n')).digest('hex');
  }else{
   for(const ref of plan.optional){try{await fs.copyFile(path.join(source,'references',ref.name),path.join(dir,'skill','references',ref.name));result.referenceIndex.push(ref);}catch(e){if(e.code!=='ENOENT')throw e;result.warnings.push('设计参考不可用：'+ref.name);}}
  }

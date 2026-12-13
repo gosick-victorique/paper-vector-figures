@@ -1,8 +1,32 @@
-# 按视觉问题选参考
+# 按视觉问题选参考（顶会作者原图优先）
 
-这是对现有参考库的视觉入口，不是新增方法分类。先按当前缺口看一个局部，再读对应案例与完整图；没有匹配项就直接按论文对象设计，不必从六项中硬选。所有截图来自本项目原创试画，均非作者实验结果。
+**第一优先级入口：** 动笔前先区分当前图是 **首页开篇 Teaser 图（`Figure 1`，回答“为何值得关注/核心发现是什么”）** 还是 **方法概览图（`Figure 2/3`，回答“内部如何一步步工作”）**，再按视觉子问题查阅 **跨顶会作者原图参考板**、[Teaser 专属语法](teaser-grammar.md)、[方法视觉语法](visual-grammar.md) 与 [原图结构化索引](original-anchors/index.json)（严禁直接抠取原图素材）：
 
-参考中的关系可借用，整图尺寸与文字密度需重新设计。先按[图形主导与论文版面](visual-first-layout.md)确定占位，不能照搬大屏示意图或把历史评分当作论文适配证据。
+### A. 首页开篇 Teaser 图（`Figure 1` — 3 秒问题钩子、受控对比与偏好反转）
+
+| 当前 Teaser 视觉任务 | 优先查看的顶会 Teaser 原图板 | 代表 `Figure 1` 原图与可迁移画法 |
+|---|---|---|
+| **同输入受控现象对比（固定预算/照片，展示静态策略失灵 vs 任务自适应）** | [teaser-board-a-same-input-contrast.png](original-anchors/boards/teaser-board-a-same-input-contrast.png) | **SparseVLM**（左置大图，右侧同图对比不同条件下的 Patch 保留区域）、**Registers ViT**（零公式同图对比伪影尖峰 vs 干净语义聚焦）、**Rectified Flow**（锁定步数预算对照）、**Masked MDM** |
+| **真实现象 + 零网格线定量胜出条 / 实验偏好反转（`T2 / T5`）** | [teaser-board-b-phenomenon-plus-metric.png](original-anchors/boards/teaser-board-b-phenomenon-plus-metric.png) | **Depth Anything V2**（上方 70% 困难样本直接视觉对比，下方 30% 白底无网格平头双侧指标条直印数值）、**VisionZip**（加速比与保持率直标）、**AlphaEdit**（同轴分布漂移对照）、**Artificial Hivemind** |
+| **3 秒几何/轨迹范式跃迁（不画复杂流水线，只画核心几何差异）** | [teaser-board-c-paradigm-geometry.png](original-anchors/boards/teaser-board-c-paradigm-geometry.png) | **Consistency Models**（真实图像退化条 + 三条收敛弧直映原点）、**Diffusion Policy**（同双峰流形对比三类策略场）、**ToMe**（照片区域渐进合并 + 极简插入位）、**FlashAttention-3**（80%+ 纯白错位时序） |
+| **单一输入/表示扇出多任务能力（省去内部模块细节，结果占 75%+）** | [teaser-board-d-capability-fanout.png](original-anchors/boards/teaser-board-d-capability-fanout.png) | **VGGT**（输入照片栈 → 核心三维场景 → 多任务几何读出，仅用 2 档线宽）、**Shape Space Spectra**（输入流形 → 谱模态 → 三类物理应用）、**MegaSaM**（颜色编码帧身份直映空间结构）、**SAM 2** |
+
+### B. 方法概览与机制架构图（`Figure 2/3` — 对象中心变换与少线因果）
+
+| 当前方法图视觉子问题 | 优先查看的顶会方法原图板 | 代表原图与可迁移画法 |
+|---|---|---|
+| **数量收缩/扩张、注意力作用域包裹、消减连线** | [board-a-quantity-and-scope.png](original-anchors/boards/board-a-quantity-and-scope.png) | **VGGT**（长/短柔和包裹面直接编码全局/逐帧作用域）、**PyramidDrop**（物理逐阶缩短的 Token 列 + 内嵌序列长度柱状图）、**VisionZip**（比例压缩条）、**FastV**（生命周期色块过滤后消失） |
+| **模块功能轮廓、无黑框柔和色面、插槽叠合与括弧** | [board-b-silhouettes-and-surfaces.png](original-anchors/boards/board-b-silhouettes-and-surfaces.png) | **SAM 2**（无黑框柔和梯形编码器 + 白边时序退后叠层）、**π₀**（共享主干直接横跨输入/输出插槽 + `{ }` 括弧扇入扇出 + 内嵌主副标题）、**TRELLIS**（零描边色块右下角水印符号 + 深色对象胶囊）、**REPA** |
+| **视觉矩阵方程、格内印数值匹配、无连线代数** | [board-c-visual-algebra-and-matrices.png](original-anchors/boards/board-c-visual-algebra-and-matrices.png) | **Mamba-2**（左 Q 顶 K 正交对齐 + 不套圈运算符 `∘, =` 构成视觉方程）、**SparseVLM**（小相似度矩阵内直接印有符号数值并轮廓高亮极值格）、**DeepSeek-V3**、**SageAttention** |
+| **真实照片身份保持、磨砂白遮罩剪枝、有收益空间层叠** | [board-d-media-identity-and-interventions.png](original-anchors/boards/board-d-media-identity-and-interventions.png) | **SparseVLM Fig.1**（真实照片被剪 Patch 覆 80% 半透明磨砂白，保留区维持鲜明原色）、**ToMe**（合并区域彩色边界）、**VAR**（同主体多尺度透视金字塔）、**MegaSaM** |
+
+---
+
+## 次级机制迁移试验归档（仅作机制关系对照，不作默认美术模板）
+
+下方截图来自本项目早期自绘机制试画（均非作者原图或实验结果），仅在需要核对特定局部因果防错边界时按需查阅；整图造型、面边质感与空间节奏一律以上方 **顶会作者原图板（`original-anchors/`）** 为准。
+
+先按[顶会视觉语法](visual-grammar.md)与[图形主导与论文版面](visual-first-layout.md)完成 6 问视觉简报，不能照搬早期大屏试画或把历史评分当作论文适配证据。
 
 已有图稿要改布局时，先看[三组修改对照](#已有图稿比较修改的收益与代价)，不用遍历全部图例。
 

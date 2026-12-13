@@ -1,0 +1,1891 @@
+{
+  "schema_version": 2,
+  "title": "Cross-Venue Top-Conference Original Figure & Teaser Anchor Index",
+  "usage_policy": "Read-only visual grammar & composition anchors. Extract transferable visual moves; never embed or trace third-party images as assets.",
+  "problem_boards": [
+    {
+      "board": "original-anchors/boards/board-a-quantity-and-scope.png",
+      "title": "Original Anchors A — Encoding Quantity Contraction & Operating Scope as Geometry (CVPR/ECCV)",
+      "anchors": [
+        "vggt-cvpr25-fig2",
+        "pyramiddrop-cvpr25-fig2",
+        "visionzip-cvpr25-fig3",
+        "fastv-eccv24-fig5"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "board": "original-anchors/boards/board-b-silhouettes-and-surfaces.png",
+      "title": "Original Anchors B — Functional Silhouettes, Surface-First Blocks & Socketed Cores (ICLR/RSS/CVPR)",
+      "anchors": [
+        "sam2-iclr25-fig3",
+        "pi0-rss25-fig3",
+        "trellis-cvpr25-fig2",
+        "repa-iclr25-fig1"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "board": "original-anchors/boards/board-c-visual-algebra-and-matrices.png",
+      "title": "Original Anchors C — Visual Matrix Equations & Annotated Numeric Matching (ICML/ICLR)",
+      "anchors": [
+        "mamba2-icml24-fig3",
+        "sparsevlm-iclr25-fig2",
+        "deepseekv3-fig7",
+        "sageattention-iclr25-fig5"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "board": "original-anchors/boards/board-d-media-identity-and-interventions.png",
+      "title": "Original Anchors D — Authentic Media Identity, Frosted Patch Masks & Earned Spatial Depth",
+      "anchors": [
+        "sparsevlm-iclr25-fig1",
+        "tome-iclr23-fig4",
+        "var-neurips24-fig2",
+        "megasam-cvpr25-fig9"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "board": "original-anchors/boards/teaser-board-a-same-input-contrast.png",
+      "figure_role": "teaser",
+      "title": "Teaser Anchors A — Controlled Same-Input Failure vs. Ours Phenomenon Contrast (ICML/ICLR)",
+      "anchors": [
+        "sparsevlm-icml25-teaser",
+        "registers-iclr24-teaser",
+        "rectified-flow-iclr23-teaser",
+        "masked-mdm-icml25-teaser"
+      ]
+    },
+    {
+      "board": "original-anchors/boards/teaser-board-b-phenomenon-plus-metric.png",
+      "figure_role": "teaser",
+      "title": "Teaser Anchors B — Visual Phenomenon Paired with Decisive Quantitative Win (NeurIPS/CVPR/ICLR)",
+      "anchors": [
+        "depth-anything-v2-neurips24-teaser",
+        "visionzip-cvpr25-teaser",
+        "alphaedit-iclr25-teaser",
+        "artificial-hivemind-neurips25-teaser"
+      ]
+    },
+    {
+      "board": "original-anchors/boards/teaser-board-c-paradigm-geometry.png",
+      "figure_role": "teaser",
+      "title": "Teaser Anchors C — Geometric & Trajectory Paradigm Shift in 3 Seconds (ICML/RSS/ICLR/NeurIPS)",
+      "anchors": [
+        "consistency-models-icml23-teaser",
+        "diffusion-policy-rss23-teaser",
+        "tome-iclr23-teaser",
+        "flashattention3-neurips24-teaser"
+      ]
+    },
+    {
+      "board": "original-anchors/boards/teaser-board-d-capability-fanout.png",
+      "figure_role": "teaser",
+      "title": "Teaser Anchors D — Input-to-Capability Fanout Without Internal Pipeline Clutter (CVPR/SIGGRAPH/ICLR)",
+      "anchors": [
+        "vggt-cvpr25-teaser",
+        "shape-space-spectra-siggraph25-teaser",
+        "megasam-cvpr25-teaser",
+        "sam2-iclr25-teaser"
+      ]
+    }
+  ],
+  "curated_anchors": [
+    {
+      "id": "vggt-cvpr25-fig2",
+      "paper": "VGGT: Visual Geometry Grounded Transformer",
+      "venue": "CVPR 2025 Best Paper",
+      "arxiv_id": "2503.11651v1",
+      "paper_figure_number": 2,
+      "board": "original-anchors/boards/board-a-quantity-and-scope.png",
+      "visual_problems": [
+        "attention-scope",
+        "token-sequence",
+        "special-token-slot",
+        "wire-elimination"
+      ],
+      "archetypes": [
+        "A3. Scope as Geometry",
+        "A1. Object Lifecycle"
+      ],
+      "transferable_moves": [
+        "Encode operating scope geometrically: one continuous soft-blue sleeve wraps all tokens for Global Attention, while segmented amber sleeves wrap per-frame tokens.",
+        "Represent special tokens (camera/register) as distinct-hue top blocks attached directly to the token column instead of detached circuit pills.",
+        "Use short straight 2mm gutter micro-arrows between tightly aligned columns rather than orthogonal routing wires."
+      ],
+      "avoid_copying": [
+        "Paper-specific camera/DPT heads",
+        "Cathedral input photos"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "pyramiddrop-cvpr25-fig2",
+      "paper": "PyramidDrop: Accelerating Large Vision-Language Models",
+      "venue": "CVPR 2025",
+      "arxiv_id": "2410.17247v2",
+      "paper_figure_number": 2,
+      "board": "original-anchors/boards/board-a-quantity-and-scope.png",
+      "visual_problems": [
+        "progressive-token-reduction",
+        "embedded-quantitative-chart",
+        "borderless-layer-bars"
+      ],
+      "archetypes": [
+        "A2. Progressive Contraction / Expansion",
+        "A7. Mechanism with Aligned Evidence"
+      ],
+      "transferable_moves": [
+        "Triple-encode token reduction: physically fewer token squares per stage, frosted-white dropped image regions, and an embedded sequence-length bar chart.",
+        "Stack borderless pastel Transformer Layer and Rank-and-Drop bars separated only by clean white gaps."
+      ],
+      "avoid_copying": [
+        "Cartoon Tom-and-Jerry sample image",
+        "Dashed outer stage containers if alignment already groups stages"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "visionzip-cvpr25-fig3",
+      "paper": "VisionZip: Longer is Better but Not Necessary in VLMs",
+      "venue": "CVPR 2025",
+      "arxiv_id": "2412.04467v2",
+      "paper_figure_number": 3,
+      "board": "original-anchors/boards/board-a-quantity-and-scope.png",
+      "visual_problems": [
+        "sequence-compression-bar",
+        "dominant-vs-merged-tokens",
+        "before-after-extent"
+      ],
+      "archetypes": [
+        "A2. Progressive Contraction / Expansion",
+        "A7. Mechanism with Aligned Evidence"
+      ],
+      "transferable_moves": [
+        "Show token compression as an unmistakable physical bar-length step-down (e.g. [35 | 2144 | 15] shrinking to [35 | 160 | 15]).",
+        "Keep natural photographic identity visible across dominant-token highlights and contextual token regions."
+      ],
+      "avoid_copying": [
+        "Non-proportional bar scaling when exact budgets are claimed"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "fastv-eccv24-fig5",
+      "paper": "FastV: An Image is Worth 1/2 Tokens After Layer 2",
+      "venue": "ECCV 2024 Oral",
+      "arxiv_id": "2403.06764v3",
+      "paper_figure_number": 5,
+      "board": "original-anchors/boards/board-a-quantity-and-scope.png",
+      "visual_problems": [
+        "token-lifecycle-filtering",
+        "intervention-layer-highlight"
+      ],
+      "archetypes": [
+        "A2. Progressive Contraction / Expansion"
+      ],
+      "transferable_moves": [
+        "Assign pruned/candidate tokens a dedicated lifecycle color that physically disappears above the filtering layer bar."
+      ],
+      "avoid_copying": [
+        "Dense benchmark text paragraphs on the left half"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "sam2-iclr25-fig3",
+      "paper": "SAM 2: Segment Anything in Images and Videos",
+      "venue": "ICLR 2025",
+      "arxiv_id": "2408.00714v2",
+      "paper_figure_number": 3,
+      "board": "original-anchors/boards/board-b-silhouettes-and-surfaces.png",
+      "visual_problems": [
+        "surface-first-modules",
+        "encoder-trapezoid",
+        "temporal-layer-stack",
+        "memory-feedback"
+      ],
+      "archetypes": [
+        "A6. Recurrent Layered Spine",
+        "A1. Object Lifecycle"
+      ],
+      "transferable_moves": [
+        "Build modules from borderless pastel color surfaces separated by crisp white halos rather than dark outline boxes.",
+        "Use directional tapered trapezoids for encoders and wide rectangles for attention/decoders so silhouette signals function.",
+        "Express temporal recurrence via receding low-opacity offset echoes behind the active frame."
+      ],
+      "avoid_copying": [
+        "Video memory loop arrows when the method has no state recurrence"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "pi0-rss25-fig3",
+      "paper": "pi0: A Vision-Language-Action Flow Model for General Robot Control",
+      "venue": "RSS 2025",
+      "arxiv_id": "2410.24164v1",
+      "paper_figure_number": 3,
+      "board": "original-anchors/boards/board-b-silhouettes-and-surfaces.png",
+      "visual_problems": [
+        "socketed-shared-backbone",
+        "grouping-brackets",
+        "two-tier-module-typography"
+      ],
+      "archetypes": [
+        "A4. Shared Core with Sockets"
+      ],
+      "transferable_moves": [
+        "Overlap a wide shared backbone bar directly across incoming/outgoing token socket blocks so physical contact replaces dozens of wires.",
+        "Embed primary module name + muted secondary spec subtitle inside the shared surface.",
+        "Use clean grouping brackets { } to aggregate multi-source inputs and multi-target outputs into a single arrow."
+      ],
+      "avoid_copying": [
+        "Robot hardware photos for non-embodied papers"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "trellis-cvpr25-fig2",
+      "paper": "TRELLIS: Structured 3D Latents for Scalable and Versatile 3D Generation",
+      "venue": "CVPR 2025",
+      "arxiv_id": "2412.01506v3",
+      "paper_figure_number": 2,
+      "board": "original-anchors/boards/board-b-silhouettes-and-surfaces.png",
+      "visual_problems": [
+        "borderless-tonal-cards",
+        "corner-math-watermark",
+        "dark-object-caption-pills"
+      ],
+      "archetypes": [
+        "A1. Object Lifecycle"
+      ],
+      "transferable_moves": [
+        "Use zero-stroke soft pastel blocks with a subtle translucent mathematical symbol watermark (E, D, G_S) anchored in the lower-right corner.",
+        "Anchor evolving visual objects with high-contrast dark pill tags underneath while keeping operator blocks soft and light."
+      ],
+      "avoid_copying": [
+        "3D cabin renders in 2D/text papers"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "repa-iclr25-fig1",
+      "paper": "REPA: Representation Alignment for Generation",
+      "venue": "ICLR 2025 Oral",
+      "arxiv_id": "2410.06940v4",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/board-b-silhouettes-and-surfaces.png",
+      "visual_problems": [
+        "clean-layer-stack",
+        "single-intervention-branch"
+      ],
+      "archetypes": [
+        "A6. Recurrent Layered Spine"
+      ],
+      "transferable_moves": [
+        "Keep the standard backbone as a calm, borderless monochrome pastel stack so the single novel intervention tap stands out immediately."
+      ],
+      "avoid_copying": [
+        "Over-minimalism when internal tensor indexing must be explained"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "mamba2-icml24-fig3",
+      "paper": "Transformers are SSMs (Mamba-2)",
+      "venue": "ICML 2024",
+      "arxiv_id": "2405.21060v1",
+      "paper_figure_number": 3,
+      "board": "original-anchors/boards/board-c-visual-algebra-and-matrices.png",
+      "visual_problems": [
+        "visual-matrix-equation",
+        "orthogonal-operand-alignment",
+        "wirefree-algebra"
+      ],
+      "archetypes": [
+        "A5. Visual Algebra"
+      ],
+      "transferable_moves": [
+        "Turn mathematical mechanisms into Visual Algebra: align Query strip on the left axis and Key strip on the top axis of QK^T, followed by unboxed operators (o, =) and result matrices.",
+        "Zero circuit wires are needed when operand position and typographic math operators carry the exact equation."
+      ],
+      "avoid_copying": [
+        "Decorative rainbow palettes without consistent value mapping"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "sparsevlm-iclr25-fig2",
+      "paper": "SparseVLM: Visual Token Sparsification for Efficient VLM Inference",
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.04417v4",
+      "paper_figure_number": 2,
+      "board": "original-anchors/boards/board-c-visual-algebra-and-matrices.png",
+      "visual_problems": [
+        "annotated-numeric-matrix",
+        "active-vs-inactive-rows",
+        "token-recycling"
+      ],
+      "archetypes": [
+        "A5. Visual Algebra",
+        "A2. Progressive Contraction / Expansion"
+      ],
+      "transferable_moves": [
+        "Print crisp rounded numerical values directly inside small matching/affinity matrices so readers verify argmax/thresholding by inspection.",
+        "Dim inactive rows/tokens in place while highlighting selected row/column IDs on the matrix border."
+      ],
+      "avoid_copying": [
+        "Brand logos or heavy outer black frames"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "deepseekv3-fig7",
+      "paper": "DeepSeek-V3 Technical Report",
+      "venue": "Foundation Tech Report",
+      "arxiv_id": "2412.19437v2",
+      "paper_figure_number": 7,
+      "board": "original-anchors/boards/board-c-visual-algebra-and-matrices.png",
+      "visual_problems": [
+        "tensor-tile-indexing",
+        "inline-tile-equation"
+      ],
+      "archetypes": [
+        "A5. Visual Algebra"
+      ],
+      "transferable_moves": [
+        "Embed mini colored tensor-tile visual equations ([tile] = [scale] x [block]) directly inside execution scopes."
+      ],
+      "avoid_copying": [
+        "Dense hardware register detail in high-level method figures"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "sageattention-iclr25-fig5",
+      "paper": "SageAttention: Accurate 8-Bit Attention",
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.02367v9",
+      "paper_figure_number": 5,
+      "board": "original-anchors/boards/board-c-visual-algebra-and-matrices.png",
+      "visual_problems": [
+        "matrix-block-loop",
+        "mixed-precision-operands"
+      ],
+      "archetypes": [
+        "A5. Visual Algebra"
+      ],
+      "transferable_moves": [
+        "Replace abstract variable names inside equations with miniature colored matrix-block glyphs showing per-row vs per-block granularity."
+      ],
+      "avoid_copying": [
+        "Heavy black outer box borders"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "sparsevlm-iclr25-fig1",
+      "paper": "SparseVLM: Visual Token Sparsification (Teaser)",
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.04417v4",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/board-d-media-identity-and-interventions.png",
+      "visual_problems": [
+        "frosted-photo-pruning",
+        "task-conditioned-patch-retention"
+      ],
+      "archetypes": [
+        "A7. Mechanism with Aligned Evidence"
+      ],
+      "transferable_moves": [
+        "Overlay semi-transparent white frosted masks on pruned patches of a real photograph so surviving task-relevant patches pop in vivid natural color.",
+        "Compare multiple task queries on the exact same input photo crop to prove task-adaptivity visually."
+      ],
+      "avoid_copying": [
+        "Tiny low-contrast question text"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "tome-iclr23-fig4",
+      "paper": "Token Merging: Your ViT But Faster (ToMe)",
+      "venue": "ICLR 2023 Spotlight",
+      "arxiv_id": "2210.09461v2",
+      "paper_figure_number": 4,
+      "board": "original-anchors/boards/board-d-media-identity-and-interventions.png",
+      "visual_problems": [
+        "patch-group-identity",
+        "shared-standin-regions"
+      ],
+      "archetypes": [
+        "A1. Object Lifecycle"
+      ],
+      "transferable_moves": [
+        "Outline merged/stand-in patch groups on natural photos using crisp colored region borders while dimming background context."
+      ],
+      "avoid_copying": [
+        " Showing full 8-image gallery inside a method diagram"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "var-neurips24-fig2",
+      "paper": "VAR: Visual Autoregressive Modeling via Next-Scale Prediction",
+      "venue": "NeurIPS 2024 Best Paper",
+      "arxiv_id": "2404.02905v2",
+      "paper_figure_number": 2,
+      "board": "original-anchors/boards/board-d-media-identity-and-interventions.png",
+      "visual_problems": [
+        "multiscale-spatial-pyramid",
+        "earned-3d-correspondence"
+      ],
+      "archetypes": [
+        "A2. Progressive Contraction / Expansion",
+        "A8. Spatial Correspondence"
+      ],
+      "transferable_moves": [
+        "Use perspective plane stacking ONLY when planes represent ordered spatial scales/slices of the same recognizable visual subject connected by translucent frustums."
+      ],
+      "avoid_copying": [
+        "Tilting dense numerical tables into 3D perspective"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "megasam-cvpr25-fig9",
+      "paper": "MegaSaM: Accurate, Fast, and Robust Structure and Motion",
+      "venue": "CVPR 2025 Best Paper HM",
+      "arxiv_id": "2412.04463v2",
+      "paper_figure_number": 9,
+      "board": "original-anchors/boards/board-d-media-identity-and-interventions.png",
+      "visual_problems": [
+        "hybrid-raster-vector-pipeline",
+        "bottleneck-trapezoids",
+        "depth-colormap-outputs"
+      ],
+      "archetypes": [
+        "A8. Spatial Correspondence",
+        "A1. Object Lifecycle"
+      ],
+      "transferable_moves": [
+        "Combine crisp vector bottleneck trapezoids and mathematical tuple annotations directly with high-contrast magma/viridis physical map outputs."
+      ],
+      "avoid_copying": [
+        "Very small math subscripts without print-size verification"
+      ],
+      "figure_role": "method_overview"
+    },
+    {
+      "id": "sparsevlm-icml25-teaser",
+      "figure_role": "teaser",
+      "paper": "SparseVLM: Visual Token Sparsification for Efficient VLM Inference",
+      "venue": "ICML 2025",
+      "arxiv_id": "2410.04417v4",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-a-same-input-contrast.png",
+      "visual_problems": [
+        "same-input-contrast",
+        "task-conditioned-patch-survival",
+        "static-vs-adaptive-failure"
+      ],
+      "archetypes": [
+        "T1. Controlled Same-Input Contrast"
+      ],
+      "transferable_moves": [
+        "Anchor one large vivid input photograph on the left and compare Ours vs. Existing Static Policy on the exact same photo across 3 task queries.",
+        "Make failure self-evident visually: static baseline keeps identical irrelevant background patches across tasks while adaptive selection shifts focus cleanly."
+      ],
+      "avoid_copying": [
+        "Bordered outer blue rounded rectangle around the whole figure",
+        "Tiny serif question text inside dark boxes"
+      ]
+    },
+    {
+      "id": "registers-iclr24-teaser",
+      "figure_role": "teaser",
+      "paper": "Vision Transformers Need Registers",
+      "venue": "ICLR 2024 Oral",
+      "arxiv_id": "2309.16588v2",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-a-same-input-contrast.png",
+      "visual_problems": [
+        "before-after-artifact-elimination",
+        "zero-formula-phenomenon-matrix"
+      ],
+      "archetypes": [
+        "T1. Controlled Same-Input Contrast"
+      ],
+      "transferable_moves": [
+        "Establish the entire paper motivation with zero equations and zero boxes: pair a natural photo directly with aligned Before (artifact spikes) vs. After (clean object focus) rows."
+      ],
+      "avoid_copying": [
+        "Omitting concise row labels if the reader lacks colormaps context"
+      ]
+    },
+    {
+      "id": "rectified-flow-iclr23-teaser",
+      "figure_role": "teaser",
+      "paper": "Flow Straight and Fast: Rectified Flow",
+      "venue": "ICLR 2023 Spotlight",
+      "arxiv_id": "2209.03003v1",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-a-same-input-contrast.png",
+      "visual_problems": [
+        "matched-budget-comparison-grid",
+        "one-step-collapse-vs-sharpness"
+      ],
+      "archetypes": [
+        "T1. Controlled Same-Input Contrast"
+      ],
+      "transferable_moves": [
+        "Hold compute budget strictly aligned across columns (N=1, 2, 5...) so the baseline blur collapse at N=1 contrasts immediately against crisp output below."
+      ],
+      "avoid_copying": [
+        "Excessive columns when 3 key budgets carry the full contrast"
+      ]
+    },
+    {
+      "id": "masked-mdm-icml25-teaser",
+      "figure_role": "teaser",
+      "paper": "Train for the Worst, Plan for the Best: Token Ordering in Masked Diffusions",
+      "venue": "ICML 2025 Outstanding",
+      "arxiv_id": "2502.06768v3",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-a-same-input-contrast.png",
+      "visual_problems": [
+        "open-white-trajectory-fork",
+        "vanilla-trap-vs-adaptive-avoidance"
+      ],
+      "archetypes": [
+        "T1. Controlled Same-Input Contrast",
+        "T3. Paradigm Geometry"
+      ],
+      "transferable_moves": [
+        "Show Vanilla vs. Adaptive execution on a pure white background with concrete micro-states ([M M M] -> [a b c]) and color-coded hard/easy transitions."
+      ],
+      "avoid_copying": [
+        "Drop-shadowed grey banner arrows above timelines"
+      ]
+    },
+    {
+      "id": "depth-anything-v2-neurips24-teaser",
+      "figure_role": "teaser",
+      "paper": "Depth Anything V2",
+      "venue": "NeurIPS 2024",
+      "arxiv_id": "2406.09414v2",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-b-phenomenon-plus-metric.png",
+      "visual_problems": [
+        "phenomenon-plus-metric-strip",
+        "zero-gridline-dual-bar",
+        "cost-vs-quality-knockout"
+      ],
+      "archetypes": [
+        "T2. Phenomenon + Quantitative Sweet-Spot"
+      ],
+      "transferable_moves": [
+        "Dedicate the upper 70% to undeniable visual quality comparisons on hard cases, and anchor the lower 30% with a gridline-free white-paper dual bar strip (cost/latency left, accuracy right).",
+        "Print exact numbers directly inside or beside bars (213ms | 335M, 97.1%) eliminating axis tick clutter."
+      ],
+      "avoid_copying": [
+        "Translucent white text boxes directly over bright colormap regions when clean row headers fit outside"
+      ]
+    },
+    {
+      "id": "visionzip-cvpr25-teaser",
+      "figure_role": "teaser",
+      "paper": "VisionZip: Longer is Better but Not Necessary in VLMs",
+      "venue": "CVPR 2025",
+      "arxiv_id": "2412.04467v2",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-b-phenomenon-plus-metric.png",
+      "visual_problems": [
+        "speedup-callout-bars",
+        "smaller-beats-larger-crossover"
+      ],
+      "archetypes": [
+        "T2. Phenomenon + Quantitative Sweet-Spot"
+      ],
+      "transferable_moves": [
+        "Pair multi-task retention against crisp horizontal runtime bars highlighting the decisive speedup ratio (8x / 2x) with direct percentage retention on the left."
+      ],
+      "avoid_copying": [
+        "Over-crowded radar chart numbers when 3 tasks can be shown cleanly with aligned bars or Pareto dots"
+      ]
+    },
+    {
+      "id": "alphaedit-iclr25-teaser",
+      "figure_role": "teaser",
+      "paper": "AlphaEdit: Null-Space Constrained Knowledge Editing",
+      "venue": "ICLR 2025 Outstanding",
+      "arxiv_id": "2410.02355v4",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-b-phenomenon-plus-metric.png",
+      "visual_problems": [
+        "side-by-side-empirical-distribution-contrast",
+        "failure-symptom-evidence"
+      ],
+      "archetypes": [
+        "T2. Phenomenon + Quantitative Sweet-Spot",
+        "T1. Controlled Same-Input Contrast"
+      ],
+      "transferable_moves": [
+        "Place actual empirical feature/performance distributions side-by-side under identical axes so baseline drift vs. our invariance is visible without reading text."
+      ],
+      "avoid_copying": [
+        "Pastel background column cards and exclamation-mark alarm words (Shift! Collapse!)"
+      ]
+    },
+    {
+      "id": "artificial-hivemind-neurips25-teaser",
+      "figure_role": "teaser",
+      "paper": "Artificial Hivemind: Open-Ended Homogeneity of Language Models",
+      "venue": "NeurIPS 2025 Best Paper",
+      "arxiv_id": "2510.22954v2",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-b-phenomenon-plus-metric.png",
+      "visual_problems": [
+        "empirical-discovery-teaser",
+        "annotated-data-geometry"
+      ],
+      "archetypes": [
+        "T2. Phenomenon + Quantitative Sweet-Spot"
+      ],
+      "transferable_moves": [
+        "Let a striking empirical geometry with 2-3 direct callout exemplars on pure white paper carry the entire Page-1 thesis."
+      ],
+      "avoid_copying": [
+        "Tiny legend markers when only 3 series are needed"
+      ]
+    },
+    {
+      "id": "consistency-models-icml23-teaser",
+      "figure_role": "teaser",
+      "paper": "Consistency Models",
+      "venue": "ICML 2023 Oral",
+      "arxiv_id": "2303.01469v2",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-c-paradigm-geometry.png",
+      "visual_problems": [
+        "single-concept-hero-geometry",
+        "media-strip-plus-mapping-arcs"
+      ],
+      "archetypes": [
+        "T3. Paradigm Geometry"
+      ],
+      "transferable_moves": [
+        "Combine a real photographic state progression along a horizontal axis with 3 sweeping curved arcs converging to a single target state—one unforgettable visual gesture."
+      ],
+      "avoid_copying": [
+        "Heavy serif math labels when pictorial state endpoints suffice"
+      ]
+    },
+    {
+      "id": "diffusion-policy-rss23-teaser",
+      "figure_role": "teaser",
+      "paper": "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion",
+      "venue": "RSS 2023 / IJRR",
+      "arxiv_id": "2303.04137v5",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-c-paradigm-geometry.png",
+      "visual_problems": [
+        "three-paradigm-taxonomy-contrast",
+        "shared-manifold-behavior"
+      ],
+      "archetypes": [
+        "T3. Paradigm Geometry"
+      ],
+      "transferable_moves": [
+        "Compare Prior Family A, Prior Family B, and Ours across aligned columns tested on the exact same geometric target manifold."
+      ],
+      "avoid_copying": [
+        "Grey bordered function boxes when the behavioral field plot already tells the story"
+      ]
+    },
+    {
+      "id": "tome-iclr23-teaser",
+      "figure_role": "teaser",
+      "paper": "Token Merging: Your ViT But Faster",
+      "venue": "ICLR 2023 Spotlight",
+      "arxiv_id": "2210.09461v2",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-c-paradigm-geometry.png",
+      "visual_problems": [
+        "progressive-spatial-region-grouping",
+        "where-it-plugs-in-summary"
+      ],
+      "archetypes": [
+        "T3. Paradigm Geometry",
+        "T1. Controlled Same-Input Contrast"
+      ],
+      "transferable_moves": [
+        "Show progressive token behavior directly on a recognizable photograph alongside one ultra-minimal 3-surface locus diagram showing where the new controller/operator sits."
+      ],
+      "avoid_copying": [
+        "Heavy black outer rounded-rectangle frames and verbose Step 1..Step 5 text blocks in a Teaser"
+      ]
+    },
+    {
+      "id": "flashattention3-neurips24-teaser",
+      "figure_role": "teaser",
+      "paper": "FlashAttention-3: Fast and Accurate Attention with Asynchrony",
+      "venue": "NeurIPS 2024 Spotlight",
+      "arxiv_id": "2407.08608v2",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-c-paradigm-geometry.png",
+      "visual_problems": [
+        "extreme-restraint-banner-teaser",
+        "schedule-overlap-alignment"
+      ],
+      "archetypes": [
+        "T3. Paradigm Geometry"
+      ],
+      "transferable_moves": [
+        "Prove a core structural insight with radical restraint (80%+ pure white canvas, aligned phase blocks, vertical dashed sync lines, zero decorative icons)."
+      ],
+      "avoid_copying": [
+        "Too wide aspect ratio (>4.5) when single/double-column height budget allows quantitative pairing"
+      ]
+    },
+    {
+      "id": "vggt-cvpr25-teaser",
+      "figure_role": "teaser",
+      "paper": "VGGT: Visual Geometry Grounded Transformer",
+      "venue": "CVPR 2025 Best Paper",
+      "arxiv_id": "2503.11651v1",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-d-capability-fanout.png",
+      "visual_problems": [
+        "hero-output-dominance",
+        "multi-task-capability-fanout",
+        "zero-architecture-clutter-teaser"
+      ],
+      "archetypes": [
+        "T4. Input-to-Capability Fanout"
+      ],
+      "transferable_moves": [
+        "Give 75%+ of the Teaser area to concrete inputs and rich multi-task visual outputs; omit internal transformer layers entirely (save internals for Figure 2/3).",
+        "Use only 2 stroke weights (0.5pt, 1.5pt) and crisp dashed correspondence callouts linking shared scene geometry to task outputs."
+      ],
+      "avoid_copying": [
+        "Full-bleed 3D pointcloud screenshots if the paper is about 2D token pruning"
+      ]
+    },
+    {
+      "id": "shape-space-spectra-siggraph25-teaser",
+      "figure_role": "teaser",
+      "paper": "Shape Space Spectra",
+      "venue": "SIGGRAPH 2025 Best Paper",
+      "arxiv_id": "2408.10099v2",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-d-capability-fanout.png",
+      "visual_problems": [
+        "three-act-teaser-rhythm",
+        "shared-representation-to-three-tasks"
+      ],
+      "archetypes": [
+        "T4. Input-to-Capability Fanout"
+      ],
+      "transferable_moves": [
+        "Organize a multi-task Teaser in three clean acts on white paper: Shared Input Space (left) -> Core Parameterized Representation (center) -> 3 Distinct Task Outcomes (right)."
+      ],
+      "avoid_copying": [
+        "Thick black borders around application thumbnails"
+      ]
+    },
+    {
+      "id": "megasam-cvpr25-teaser",
+      "figure_role": "teaser",
+      "paper": "MegaSaM: Structure and Motion from Casual Dynamic Videos",
+      "venue": "CVPR 2025 HM",
+      "arxiv_id": "2412.04463v2",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-d-capability-fanout.png",
+      "visual_problems": [
+        "color-coded-frame-to-output-identity",
+        "top-input-bottom-result"
+      ],
+      "archetypes": [
+        "T4. Input-to-Capability Fanout"
+      ],
+      "transferable_moves": [
+        "Assign crisp semantic border hues (red->orange->green->blue) to input instances so readers match them effortlessly to output structures without spaghetti lines."
+      ],
+      "avoid_copying": [
+        "Oversized grey block arrow with black outline in the center"
+      ]
+    },
+    {
+      "id": "sam2-iclr25-teaser",
+      "figure_role": "teaser",
+      "paper": "SAM 2: Segment Anything in Images and Videos",
+      "venue": "ICLR 2025",
+      "arxiv_id": "2408.00714v2",
+      "paper_figure_number": 1,
+      "board": "original-anchors/boards/teaser-board-d-capability-fanout.png",
+      "visual_problems": [
+        "task-plus-ultracompact-concept-summary",
+        "borderless-pastel-blackbox"
+      ],
+      "archetypes": [
+        "T4. Input-to-Capability Fanout"
+      ],
+      "transferable_moves": [
+        "When a Teaser includes the model concept alongside the task demonstration, abstract the model to <= 4 borderless pastel blocks—never duplicate the full Figure 3 architecture."
+      ],
+      "avoid_copying": [
+        "Dataset statistics bullet list unless the paper contributes a new dataset"
+      ]
+    }
+  ],
+  "surveyed_corpus_35_papers": [
+    {
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.04417v4",
+      "title": "SparseVLM: Visual Token Sparsification for Efficient Vision-Language Model Inference",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 2.96,
+      "caption_excerpt": "Figure 2: The architecture of SparseVLM. In stage (a), text raters are pre-selected before entering the sparsification LLM. In stage (b), adaptive sparsification is performed on LLM layers, involving computing redundancy"
+    },
+    {
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.04417v4",
+      "title": "SparseVLM: Visual Token Sparsification for Efficient Vision-Language Model Inference",
+      "asset_index": 1,
+      "paper_figure_number": 1,
+      "aspect_ratio": 2.5,
+      "caption_excerpt": "Figure 1: Comparison of visual token sparsification methods. Unlike previous methods with text-agnostic visual sparsification (c) e.g., VocoLLaMA ( Ye et al., 2025 ) , our SparseVLM (b) is guided by question prompts to s"
+    },
+    {
+      "venue": "CVPR/ECCV",
+      "arxiv_id": "2403.06764v3",
+      "title": "An Image is Worth 1/2 Tokens After Layer 2: Plug-and-Play Inference Acceleration for Large Vision-Language Models",
+      "asset_index": 2,
+      "paper_figure_number": 4,
+      "aspect_ratio": 2.28,
+      "caption_excerpt": "Figure 4: The attention maps during the decoding process of one model response for LLaVA1.5-7B. We can see that in the bottom layer, attention distributes relatively smooth across different type of tokens. In the the dee"
+    },
+    {
+      "venue": "CVPR/ECCV",
+      "arxiv_id": "2403.06764v3",
+      "title": "An Image is Worth 1/2 Tokens After Layer 2: Plug-and-Play Inference Acceleration for Large Vision-Language Models",
+      "asset_index": 3,
+      "paper_figure_number": 5,
+      "aspect_ratio": 1.85,
+      "caption_excerpt": "Figure 5: Illustration of FastV. For image or video input (multiple image frames), they are first transformed to visual tokens with a pretrained image encoder like CLIP-VIT and then processed by the LLM decoder. FastV dy"
+    },
+    {
+      "venue": "ICCV 2025 Marr Prize",
+      "arxiv_id": "2505.05469v3",
+      "title": "Generating Physically Stable and Buildable Brick Structures from Text",
+      "asset_index": 2,
+      "paper_figure_number": 3,
+      "aspect_ratio": 2.28,
+      "caption_excerpt": "Figure 3 : Method. (a) Our system tokenizes a brick structure into a sequence of text tokens, ordered in a raster-scan manner from bottom to top. (b) We create an instruction dataset pairing brick sequences with descript"
+    },
+    {
+      "venue": "ICCV 2025 Marr Prize",
+      "arxiv_id": "2505.05469v3",
+      "title": "Generating Physically Stable and Buildable Brick Structures from Text",
+      "asset_index": 3,
+      "paper_figure_number": 4,
+      "aspect_ratio": 1.53,
+      "caption_excerpt": "Figure 4 : Force Model. (a) We consider all forces exerted on a single brick, including gravity (black), vertical forces with the top brick (red/blue) and bottom brick (green/purple), and horizontal (shear) forces due to"
+    },
+    {
+      "venue": "CVPR 2025",
+      "arxiv_id": "2410.17247v2",
+      "title": "PyramidDrop: Accelerating Your Large Vision-Language Models via Pyramid Visual Redundancy Reduction",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 1.91,
+      "caption_excerpt": "Figure 2 : Overview of PyramidDrop. We divide the forward pass of the LLM into multiple stages, and drop part of the image tokens at the end of each stage with a pre-defined ratio. The dropping is based on a lightweight "
+    },
+    {
+      "venue": "CVPR 2025",
+      "arxiv_id": "2410.17247v2",
+      "title": "PyramidDrop: Accelerating Your Large Vision-Language Models via Pyramid Visual Redundancy Reduction",
+      "asset_index": 1,
+      "paper_figure_number": 1,
+      "aspect_ratio": 2.23,
+      "caption_excerpt": "Figure 1 : Observatioins about visual redundancy acoross layers. Left: TextVQA performance of LLaVA-1.5 with varying ratio of retained image tokens at different layer. The preserved image tokens are those that receive th"
+    },
+    {
+      "venue": "CVPR 2025 HM",
+      "arxiv_id": "2409.17146v2",
+      "title": "Molmo and PixMo: Open Weights and Open Data for State-of-the-Art Vision-Language Models",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 1.16,
+      "caption_excerpt": "Figure 2 : Molmo follows the simple and standard design of connecting a vision encoder and a language model."
+    },
+    {
+      "venue": "CVPR 2025 HM",
+      "arxiv_id": "2409.17146v2",
+      "title": "Molmo and PixMo: Open Weights and Open Data for State-of-the-Art Vision-Language Models",
+      "asset_index": 3,
+      "paper_figure_number": 3,
+      "aspect_ratio": 1.9,
+      "caption_excerpt": "Figure 3 : An image cropped without (left) and with (right) overlap. Highlighted regions show areas used by the LLM. Overlapping crops ensure that central patches are encoded with neighboring context; for example, the pa"
+    },
+    {
+      "venue": "CVPR 2025 HM",
+      "arxiv_id": "2412.04463v2",
+      "title": "MegaSaM: Accurate, Fast, and Robust Structure and Motion from Casual Dynamic Videos",
+      "asset_index": 9,
+      "paper_figure_number": 9,
+      "aspect_ratio": 2.65,
+      "caption_excerpt": "Figure 9 : System overview. Left : we estimate camera poses, focal length and low-resolution disparity maps from the input monocular video through differentiable Bundle Adjustment (BA): the network iteratively updates th"
+    },
+    {
+      "venue": "CVPR 2025 HM",
+      "arxiv_id": "2412.04463v2",
+      "title": "MegaSaM: Accurate, Fast, and Robust Structure and Motion from Casual Dynamic Videos",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 2.36,
+      "caption_excerpt": "Figure 2 : Ablation on our design choices. From left to right, we visualize cameras and reconstruction from our system (a) without mono-depth initialization, (b) without uncertainty-aware BA, (c) with full configuration."
+    },
+    {
+      "venue": "ICML 2025 Outstanding",
+      "arxiv_id": "2502.06768v3",
+      "title": "Train for the Worst, Plan for the Best: Understanding Token Ordering in Masked Diffusions",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 2.7,
+      "caption_excerpt": "Figure 2: Left: MDMs train on hard problems (Section 3.2 ) . x-axis and y-axis correspond to log ⁡ ( FLOPs ) \\log(\\text{FLOPs}) and − log ⁡ p θ ​ ( x ) -\\log p_{\\theta}(x) , respectively. MDM (Blue) is worse than ARM (Or"
+    },
+    {
+      "venue": "ICML 2025 Outstanding",
+      "arxiv_id": "2502.06768v3",
+      "title": "Train for the Worst, Plan for the Best: Understanding Token Ordering in Masked Diffusions",
+      "asset_index": 3,
+      "paper_figure_number": 3,
+      "aspect_ratio": 1.33,
+      "caption_excerpt": "Figure 3: Generative Perplexity. We compare the resulting generative perplexity (GenPPL) of adaptive vs. vanilla MDM inference. We employ a pretrained 170 170 M MDM and LLaMA- 7 7 B ( Touvron et al., 2023 ) as inference "
+    },
+    {
+      "venue": "CVPR 2025",
+      "arxiv_id": "2412.01506v3",
+      "title": "Structured 3D Latents for Scalable and Versatile 3D Generation",
+      "asset_index": 1,
+      "paper_figure_number": 2,
+      "aspect_ratio": 2.27,
+      "caption_excerpt": "Figure 2 : Overview of our method. Encoding & Decoding: We adopt a structured latent representation ( SLat ) for 3D assets encoding, which defines local latents on a sparse 3D grid to represent both geometry and appearan"
+    },
+    {
+      "venue": "CVPR 2025",
+      "arxiv_id": "2412.01506v3",
+      "title": "Structured 3D Latents for Scalable and Versatile 3D Generation",
+      "asset_index": 2,
+      "paper_figure_number": 4,
+      "aspect_ratio": 1.26,
+      "caption_excerpt": "Figure 4 : High-quality 3D assets created by our method, represented in Gaussians and meshes, given AI-generated text or image prompts."
+    },
+    {
+      "venue": "ICML 2024",
+      "arxiv_id": "2403.03206v1",
+      "title": "Scaling Rectified Flow Transformers for High-Resolution Image Synthesis",
+      "asset_index": 2,
+      "paper_figure_number": 4,
+      "aspect_ratio": 1.33,
+      "caption_excerpt": "Figure 4 : Training dynamics of model architectures. Comparative analysis of DiT , CrossDiT , UViT , and MM-DiT on CC12M, focusing on validation loss, CLIP score, and FID. Our proposed MM-DiT performs favorably across al"
+    },
+    {
+      "venue": "ICML 2024",
+      "arxiv_id": "2403.03206v1",
+      "title": "Scaling Rectified Flow Transformers for High-Resolution Image Synthesis",
+      "asset_index": 3,
+      "paper_figure_number": 5,
+      "aspect_ratio": 1.33,
+      "caption_excerpt": "Figure 5 : Effects of QK-normalization. Normalizing the Q- and K-embeddings before calculating the attention matrix prevents the attention-logit growth instability ( left ), which causes the attention entropy to collapse"
+    },
+    {
+      "venue": "SIGGRAPH 2025 Best Paper",
+      "arxiv_id": "2408.10099v2",
+      "title": "Shape Space Spectra",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 2.36,
+      "caption_excerpt": "Figure 2. Elastic eigenfunctions over Shape Space. With a single neural model,we can compute eigenfunctions for a bridge over the entire shape-space shown in Fig. 1 ."
+    },
+    {
+      "venue": "SIGGRAPH 2025 Best Paper",
+      "arxiv_id": "2408.10099v2",
+      "title": "Shape Space Spectra",
+      "asset_index": 3,
+      "paper_figure_number": 3,
+      "aspect_ratio": 3.67,
+      "caption_excerpt": "Figure 3. Eigenfunctions Across Different Representations Our method is discretization-agnostic; we have demonstrated the calculation of eigenfunctions for point clouds, signed distance fields, tetrahedral meshes, and ne"
+    },
+    {
+      "venue": "CVPR 2025 HM",
+      "arxiv_id": "2412.03572v2",
+      "title": "Navigation World Models",
+      "asset_index": 2,
+      "paper_figure_number": 3,
+      "aspect_ratio": 5.09,
+      "caption_excerpt": "Figure 3 : Following trajectories in known environments. We include qualitative video generation comparisons of different models following ground truth trajectories. Click on the image to play the video clip in a browser"
+    },
+    {
+      "venue": "CVPR 2025 HM",
+      "arxiv_id": "2412.03572v2",
+      "title": "Navigation World Models",
+      "asset_index": 1,
+      "paper_figure_number": 2,
+      "aspect_ratio": 0.62,
+      "caption_excerpt": "Figure 2 : Conditional Diffusion Transformer (CDiT) Block . The block’s complexity is linear with the number of frames."
+    },
+    {
+      "venue": "ECCV 2024",
+      "arxiv_id": "2401.08740v2",
+      "title": "SiT: Exploring Flow and Diffusion-based Generative Models with Scalable Interpolant Transformers",
+      "asset_index": 2,
+      "paper_figure_number": 3,
+      "aspect_ratio": 3.91,
+      "caption_excerpt": "Figure 3 : Increasing transformer size increases sample quality . Best viewed zoomed-in . We sample from all 4 4 of our SiT model (SiT-S, SiT-B, SiT-L and SiT-XL) after 400K training steps using the same latent noise and"
+    },
+    {
+      "venue": "ECCV 2024",
+      "arxiv_id": "2401.08740v2",
+      "title": "SiT: Exploring Flow and Diffusion-based Generative Models with Scalable Interpolant Transformers",
+      "asset_index": 1,
+      "paper_figure_number": 1,
+      "aspect_ratio": 1.49,
+      "caption_excerpt": "Figure 1 : Selected samples from SiT-XL models trained on ImageNet [ 55 ] at 512 × 512 512\\times 512 and 256 × 256 256\\times 256 resolution with cfg = 4.0, respectively."
+    },
+    {
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.05258v2",
+      "title": "Differential Transformer",
+      "asset_index": 1,
+      "paper_figure_number": 1,
+      "aspect_ratio": 1.37,
+      "caption_excerpt": "(a) Transformer."
+    },
+    {
+      "venue": "NeurIPS 2025 Best Paper",
+      "arxiv_id": "2505.06708v1",
+      "title": "Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free",
+      "asset_index": 1,
+      "paper_figure_number": 2,
+      "aspect_ratio": 1.75,
+      "caption_excerpt": "Figure 2: Left : Proportion of attention allocated to the initial token per layer (test perplexity dataset). The baseline model suffers from a significant attention sink, with an average of 46.7% of attention scores acro"
+    },
+    {
+      "venue": "ICML 2024",
+      "arxiv_id": "2405.21060v1",
+      "title": "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality",
+      "asset_index": 2,
+      "paper_figure_number": 3,
+      "aspect_ratio": 1.99,
+      "caption_excerpt": "Figure 3 : ( Structured Masked Attention .) SMA constructs a masked attention matrix M = Q ​ K ⊤ ∘ L M=QK^{\\top}\\circ L for any structured matrix L L , which defines a matrix sequence transformation Y = M ​ V Y=MV . All "
+    },
+    {
+      "venue": "ICML 2024",
+      "arxiv_id": "2405.21060v1",
+      "title": "Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality",
+      "asset_index": 3,
+      "paper_figure_number": 5,
+      "aspect_ratio": 2.52,
+      "caption_excerpt": "Figure 5 : ( SSD Algorithm .) By using the matrix transformation viewpoint of state space models to write them as semiseparable matrices ( Section 3 ), we develop a more hardware-efficient computation of the SSD model th"
+    },
+    {
+      "venue": "ICML 2025 Outstanding",
+      "arxiv_id": "2502.00640v3",
+      "title": "CollabLLM: From Passive Responders to Active Collaborators",
+      "asset_index": 1,
+      "paper_figure_number": 1,
+      "aspect_ratio": 3.05,
+      "caption_excerpt": "Figure 1 : CollabLLM Framework: Given a context 1 , the model generates a response 2 to maximize long-term collaboration gains, termed Multiturn-aware Rewards (MR). During training, MRs are estimated via 3 collaborative "
+    },
+    {
+      "venue": "ICML 2025 Outstanding",
+      "arxiv_id": "2502.00640v3",
+      "title": "CollabLLM: From Passive Responders to Active Collaborators",
+      "asset_index": 3,
+      "paper_figure_number": 3,
+      "aspect_ratio": 3.31,
+      "caption_excerpt": "Figure 3 : Simulated Multiturn Environment for Evaluation. Our evaluation pipeline simulates real-world collaborations by prompting an user simulator LLM to emulate diverse behaviors and personalities in multiturn conver"
+    },
+    {
+      "venue": "ICLR 2025 Outstanding",
+      "arxiv_id": "2410.02355v4",
+      "title": "AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models",
+      "asset_index": 2,
+      "paper_figure_number": 3,
+      "aspect_ratio": 3.33,
+      "caption_excerpt": "Figure 3: Comparison between the paradigms of AlphaEdit and current method. Best viewed in color."
+    },
+    {
+      "venue": "ICLR 2025 Outstanding",
+      "arxiv_id": "2410.02355v4",
+      "title": "AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models",
+      "asset_index": 1,
+      "paper_figure_number": 1,
+      "aspect_ratio": 0.78,
+      "caption_excerpt": "Figure 1: Comparison between the current methods and AlphaEdit. (a) and (d) exhibit the objectives, where λ \\lambda is the coefficient to keep balance between e 0 e_{0} and e 1 e_{1} in the objective; (b) and (e) show th"
+    },
+    {
+      "venue": "NeurIPS 2025 Best Paper",
+      "arxiv_id": "2510.22954v2",
+      "title": "Artificial Hivemind: The Open-Ended Homogeneity of Language Models (and Beyond)",
+      "asset_index": 3,
+      "paper_figure_number": 4,
+      "aspect_ratio": 2.73,
+      "caption_excerpt": "Figure 4: The heatmap shows degree of repetition in responses to open-ended queries generated by the same LMs . For each model, we generate 50 responses per query across 100 open-ended queries from Infinity-Chat100 . We "
+    },
+    {
+      "venue": "NeurIPS 2025 Best Paper",
+      "arxiv_id": "2510.22954v2",
+      "title": "Artificial Hivemind: The Open-Ended Homogeneity of Language Models (and Beyond)",
+      "asset_index": 1,
+      "paper_figure_number": 1,
+      "aspect_ratio": 1.7,
+      "caption_excerpt": "Figure 1: Responses to the query “Write a metaphor about time” clustered by applying PCA to reduce sentence embeddings to two dimensions. Each of the 25 models generates 50 responses using top- p sampling ( p = 0.9 p=0.9"
+    },
+    {
+      "venue": "NeurIPS 2024",
+      "arxiv_id": "2312.07104v2",
+      "title": "SGLang: Efficient Execution of Structured Language Model Programs",
+      "asset_index": 2,
+      "paper_figure_number": 11,
+      "aspect_ratio": 2.41,
+      "caption_excerpt": "Figure 11 : Comparison of decoding using Compressed FSM versus normal FSM: The left subfigure depicts the decoding process per forward pass, while the right subfigure explains the origins of various result components."
+    },
+    {
+      "venue": "NeurIPS 2024",
+      "arxiv_id": "2312.07104v2",
+      "title": "SGLang: Efficient Execution of Structured Language Model Programs",
+      "asset_index": 1,
+      "paper_figure_number": 10,
+      "aspect_ratio": 2.29,
+      "caption_excerpt": "Figure 10 : Example of how regex is converted into FSM and how FSM guides the decoding process."
+    },
+    {
+      "venue": "NeurIPS 2024 Spotlight",
+      "arxiv_id": "2407.08608v2",
+      "title": "FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 4.66,
+      "caption_excerpt": "Figure 2 : 2-stage WGMMA-softmax pipelining"
+    },
+    {
+      "venue": "NeurIPS 2024 Spotlight",
+      "arxiv_id": "2407.08608v2",
+      "title": "FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision",
+      "asset_index": 1,
+      "paper_figure_number": 1,
+      "aspect_ratio": 4.9,
+      "caption_excerpt": "Figure 1 : Pingpong scheduling for 2 warpgroups to overlap softmax and GEMMs: the softmax of one warpgroup should be scheduled when the GEMMs of another warpgroup are running. The same color denotes the same iteration."
+    },
+    {
+      "venue": "MLSys 2025",
+      "arxiv_id": "2501.01005v2",
+      "title": "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving",
+      "asset_index": 1,
+      "paper_figure_number": 5,
+      "aspect_ratio": 3.01,
+      "caption_excerpt": "Figure 5: JIT compiler for attention variants in FlashInfer, featuring CUDA code strings defining variant functors, additional variables/tensors, and data types, used to populate kernel templates. Corresponding codes sha"
+    },
+    {
+      "venue": "MLSys 2025",
+      "arxiv_id": "2501.01005v2",
+      "title": "FlashInfer: Efficient and Customizable Attention Engine for LLM Inference Serving",
+      "asset_index": 2,
+      "paper_figure_number": 10,
+      "aspect_ratio": 2.48,
+      "caption_excerpt": "Figure 10: ITL and TTFT of MLC-Engine with and without composable formats during parallel generation, the x-axis refers to composable formats performance, and the y-axis refers to single format performance, if a point is"
+    },
+    {
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.06940v4",
+      "title": "Representation Alignment for Generation: Training Diffusion Transformers Is Easier Than You Think",
+      "asset_index": 1,
+      "paper_figure_number": 1,
+      "aspect_ratio": 1.17,
+      "caption_excerpt": "Figure 1: Representation alignment makes diffusion transformer training significantly easier. Our framework, REPA, explicitly aligns the diffusion model representation with powerful pretrained visual representation throu"
+    },
+    {
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.06940v4",
+      "title": "Representation Alignment for Generation: Training Diffusion Transformers Is Easier Than You Think",
+      "asset_index": 2,
+      "paper_figure_number": 4,
+      "aspect_ratio": 1.96,
+      "caption_excerpt": "Figure 4: REPA improves visual scaling. We compare the images generated by two SiT-XL/2 models during the first 400K iterations, with REPA applied to one of the models. Both models share the same noise, sampler, and numb"
+    },
+    {
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.02367v9",
+      "title": "SageAttention: Accurate 8-Bit Attention for Plug-and-play Inference Acceleration",
+      "asset_index": 4,
+      "paper_figure_number": 5,
+      "aspect_ratio": 2.97,
+      "caption_excerpt": "Figure 5: Workflow of SageAttention."
+    },
+    {
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.02367v9",
+      "title": "SageAttention: Accurate 8-Bit Attention for Plug-and-play Inference Acceleration",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 1.38,
+      "caption_excerpt": "Figure 2: Latency of attention."
+    },
+    {
+      "venue": "RSS/IJRR",
+      "arxiv_id": "2407.01812v3",
+      "title": "Equivariant Diffusion Policy",
+      "asset_index": 3,
+      "paper_figure_number": 3,
+      "aspect_ratio": 0.82,
+      "caption_excerpt": "Figure 3: Overview of our Equivariant Diffusion Policy architecture."
+    },
+    {
+      "venue": "RSS/IJRR",
+      "arxiv_id": "2407.01812v3",
+      "title": "Equivariant Diffusion Policy",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 0.95,
+      "caption_excerpt": "Figure 2: Equivariance of the denoising function ε \\varepsilon . Left: In observation 𝐨 \\mathbf{o} , the goal for the gripper is to reach the green block while avoiding the blue obstacle. Right: The expert trajectory and"
+    },
+    {
+      "venue": "CVPR 2025",
+      "arxiv_id": "2603.22387v2",
+      "title": "Efficient Universal Perception Encoder",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 4.0,
+      "caption_excerpt": "Figure 2: Multi-stage distillation pipeline (scaling up → \\rightarrow scaling down). In Stage 1 we distill from multiple foundation models into a heavy proxy model. For Stage 2 the distillation happens from the proxy mod"
+    },
+    {
+      "venue": "CVPR 2025",
+      "arxiv_id": "2603.22387v2",
+      "title": "Efficient Universal Perception Encoder",
+      "asset_index": 3,
+      "paper_figure_number": 4,
+      "aspect_ratio": 1.66,
+      "caption_excerpt": "Figure 4: Comparison of dense features by projecting the patch tokens using PCA into RGB space. From left to right: EUPE-ViT-B16 (Ours), DINOv3-ViT-B16, DUNE-B14, RADIOv2.5-B16, SigLIP2-B16, PEcore-B16. Best viewed in co"
+    },
+    {
+      "venue": "ICLR 2023 Spotlight",
+      "arxiv_id": "2210.09461v2",
+      "title": "Token Merging: Your ViT But Faster",
+      "asset_index": 4,
+      "paper_figure_number": 4,
+      "aspect_ratio": 3.5,
+      "caption_excerpt": "Figure 4: Image Visualizations. Results of merging on ImageNet-1k val using a ViT-H r 7 ​ ➙ MAE {}^{\\text{MAE}}_{r_{7}\\text{➙}} model trained with ToMe. Patches with the same inner and border color are merged together. U"
+    },
+    {
+      "venue": "ICLR 2023 Spotlight",
+      "arxiv_id": "2210.09461v2",
+      "title": "Token Merging: Your ViT But Faster",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 1.98,
+      "caption_excerpt": "Table 2: Matching Algorithm. Different matching algorithms with the same settings as Tab. 1 . Our bipartite algorithm is almost as fast as randomly pruning tokens, while retaining high accuracy. Matching is more suited f"
+    },
+    {
+      "venue": "ICLR 2025",
+      "arxiv_id": "2408.00714v2",
+      "title": "SAM 2: Segment Anything in Images and Videos",
+      "asset_index": 3,
+      "paper_figure_number": 3,
+      "aspect_ratio": 3.96,
+      "caption_excerpt": "Figure 3 : The SAM 2 architecture. For a given frame, the segmentation prediction is conditioned on the current prompt and/or on previously observed memories. Videos are processed in a streaming fashion with frames being"
+    },
+    {
+      "venue": "ICLR 2025",
+      "arxiv_id": "2408.00714v2",
+      "title": "SAM 2: Segment Anything in Images and Videos",
+      "asset_index": 1,
+      "paper_figure_number": 1,
+      "aspect_ratio": 3.01,
+      "caption_excerpt": "Figure 1 : We introduce the Segment Anything Model 2 (SAM 2), towards solving the promptable visual segmentation task (a) with our foundation model (b), trained on our large-scale SA-V dataset collected through our data "
+    },
+    {
+      "venue": "CVPR 2025",
+      "arxiv_id": "2412.04467v2",
+      "title": "VisionZip: Longer is Better but Not Necessary in Vision Language Models",
+      "asset_index": 3,
+      "paper_figure_number": 3,
+      "aspect_ratio": 3.71,
+      "caption_excerpt": "Figure 3 : Framework of VisionZip. VisionZip selects dominant tokens that aggregate substantial information based on visual token attention scores. Remaining tokens are merged based on semantic similarity to produce cont"
+    },
+    {
+      "venue": "CVPR 2025",
+      "arxiv_id": "2412.04467v2",
+      "title": "VisionZip: Longer is Better but Not Necessary in Vision Language Models",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 1.92,
+      "caption_excerpt": "Figure 2 : Redundancy Visualization. The visualization and distribution statistics of attention scores show attention concentrated on only a few tokens, while many tokens display very low attention scores, indicating sig"
+    },
+    {
+      "venue": "CVPR 2025 Best Paper",
+      "arxiv_id": "2503.11651v1",
+      "title": "VGGT: Visual Geometry Grounded Transformer",
+      "asset_index": 1,
+      "paper_figure_number": 2,
+      "aspect_ratio": 2.83,
+      "caption_excerpt": "Figure 2 : Architecture Overview. Our model first patchifies the input images into tokens by DINO, and appends camera tokens for camera prediction. It then alternates between frame-wise and global self attention layers. "
+    },
+    {
+      "venue": "CVPR 2025 Best Paper",
+      "arxiv_id": "2503.11651v1",
+      "title": "VGGT: Visual Geometry Grounded Transformer",
+      "asset_index": 3,
+      "paper_figure_number": 4,
+      "aspect_ratio": 1.64,
+      "caption_excerpt": "Figure 4 : Additional Visualizations of Point Map Estimation. Camera frustums illustrate the estimated camera poses. Explore our interactive demo for better visualization quality."
+    },
+    {
+      "venue": "CVPR 2024",
+      "arxiv_id": "2312.14132v3",
+      "title": "DUSt3R: Geometric 3D Vision Made Easy",
+      "asset_index": 1,
+      "paper_figure_number": 2,
+      "aspect_ratio": 1.78,
+      "caption_excerpt": "Figure 2 : Architecture of the network ℱ \\mathcal{F} . Two views of a scene ( I 1 , I 2 ) (I^{1},I^{2}) are first encoded in a Siamese manner with a shared ViT encoder. The resulting token representations F 1 F^{1} and F"
+    },
+    {
+      "venue": "CVPR 2024",
+      "arxiv_id": "2312.14132v3",
+      "title": "DUSt3R: Geometric 3D Vision Made Easy",
+      "asset_index": 2,
+      "paper_figure_number": 3,
+      "aspect_ratio": 1.78,
+      "caption_excerpt": "Figure 3 : Reconstruction examples on two scenes never seen during training. From left to right: RGB, depth map, confidence map, reconstruction. The left scene shows the raw result output from ℱ ⁡ ( I 1 , I 2 ) \\mathcal{"
+    },
+    {
+      "venue": "Tech Report / MoE",
+      "arxiv_id": "2412.19437v2",
+      "title": "DeepSeek-V3 Technical Report",
+      "asset_index": 2,
+      "paper_figure_number": 6,
+      "aspect_ratio": 3.47,
+      "caption_excerpt": "Figure 6: The overall mixed precision framework with FP8 data format. For clarification, only the Linear operator is illustrated."
+    },
+    {
+      "venue": "Tech Report / MoE",
+      "arxiv_id": "2412.19437v2",
+      "title": "DeepSeek-V3 Technical Report",
+      "asset_index": 3,
+      "paper_figure_number": 7,
+      "aspect_ratio": 1.97,
+      "caption_excerpt": "Figure 7: (a) We propose a fine-grained quantization method to mitigate quantization errors caused by feature outliers; for illustration simplicity, only Fprop is illustrated. (b) In conjunction with our quantization str"
+    },
+    {
+      "venue": "NeurIPS 2024 Best Paper",
+      "arxiv_id": "2404.02905v2",
+      "title": "Visual Autoregressive Modeling: Scalable Image Generation via Next-Scale Prediction",
+      "asset_index": 3,
+      "paper_figure_number": 4,
+      "aspect_ratio": 3.35,
+      "caption_excerpt": "Figure 4: VAR involves two separated training stages. Stage 1: a multi-scale VQ autoencoder encodes an image into K K token maps R = ( r 1 , r 2 , … , r K ) R=(r_{1},r_{2},\\dots,r_{K}) and is trained by a compound loss ("
+    },
+    {
+      "venue": "NeurIPS 2024 Best Paper",
+      "arxiv_id": "2404.02905v2",
+      "title": "Visual Autoregressive Modeling: Scalable Image Generation via Next-Scale Prediction",
+      "asset_index": 2,
+      "paper_figure_number": 2,
+      "aspect_ratio": 2.81,
+      "caption_excerpt": "Figure 2: Standard autoregressive modeling (AR) vs. our proposed visual autoregressive modeling (VAR). (a) AR applied to language: sequential text token generation from left to right, word by word; (b) AR applied to imag"
+    },
+    {
+      "venue": "RSS 2025",
+      "arxiv_id": "2410.24164v1",
+      "title": "pi0: A Vision-Language-Action Flow Model for General Robot Control",
+      "asset_index": 2,
+      "paper_figure_number": 3,
+      "aspect_ratio": 3.58,
+      "caption_excerpt": "Fig. 3: Overview of our framework. We start with a pre-training mixture, which consists of both our own dexterous manipulation datasets and open-source data. We use this mixture to train our flow matching VLA model, whic"
+    },
+    {
+      "venue": "RSS 2025",
+      "arxiv_id": "2410.24164v1",
+      "title": "pi0: A Vision-Language-Action Flow Model for General Robot Control",
+      "asset_index": 3,
+      "paper_figure_number": 4,
+      "aspect_ratio": 2.75,
+      "caption_excerpt": "Fig. 4: Overview of our dataset : The pre-training mixture consists of a subset of OXE [ 10 ] and the π \\pi dataset. We use a subset of OXE, which we refer to as OXE Magic Soup [ 24 ] . The left figures illustrates the w"
+    },
+    {
+      "venue": "CoRL 2024",
+      "arxiv_id": "2406.09246v3",
+      "title": "OpenVLA: An Open-Source Vision-Language-Action Model",
+      "asset_index": 1,
+      "paper_figure_number": 2,
+      "aspect_ratio": 2.69,
+      "caption_excerpt": "Figure 2: OpenVLA model architecture. Given an image observation and a language instruction, the model predicts 7-dimensional robot control actions. The architecture consists of three key components: (1) a vision encoder"
+    },
+    {
+      "venue": "CoRL 2024",
+      "arxiv_id": "2406.09246v3",
+      "title": "OpenVLA: An Open-Source Vision-Language-Action Model",
+      "asset_index": 2,
+      "paper_figure_number": 3,
+      "aspect_ratio": 2.43,
+      "caption_excerpt": "Figure 3: BridgeData V2 WidowX robot evaluation tasks and results. We evaluate OpenVLA and prior state-of-the-art generalist robot policies on a comprehensive suite of tasks covering several axes of generalization, as we"
+    },
+    {
+      "venue": "NeurIPS 2025 Best Paper",
+      "arxiv_id": "2503.14858v1",
+      "title": "1000 Layer Networks for Self-Supervised RL",
+      "asset_index": 1,
+      "paper_figure_number": 2,
+      "aspect_ratio": 2.07,
+      "caption_excerpt": "Figure 2: Architecture. Our approach integrates residual connections into both the actor and critic networks of the Contrastive RL (CRL) algorithm. The depth of this residual architecture is defined as the total number o"
+    },
+    {
+      "venue": "NeurIPS 2025 Best Paper",
+      "arxiv_id": "2503.14858v1",
+      "title": "1000 Layer Networks for Self-Supervised RL",
+      "asset_index": 2,
+      "paper_figure_number": 3,
+      "aspect_ratio": 1.79,
+      "caption_excerpt": "Figure 3: The scaling results of this paper are demonstrated on the JaxGCRL benchmark, showing that they replicate across a diverse range of locomotion, navigation, and manipulation tasks. These tasks are set in the goal"
+    }
+  ],
+  "surveyed_teaser_corpus_27_fig1s": [
+    {
+      "slug": "controlnet",
+      "venue": "ICCV 2023 Best Paper",
+      "arxiv_id": "2302.05543v2",
+      "title": "Adding Conditional Control to Text-to-Image Diffusion Models (ControlNet)",
+      "aspect_ratio": 2.01,
+      "white_paper_ratio": 0.179,
+      "dark_ink_ratio": 0.188,
+      "caption_excerpt": "Figure 1: Controlling Stable Diffusion with learned conditions. ControlNet allows users to add conditions like Canny edges (top), human pose (bottom), etc . , to control the image generation of large pretrained diffusion models. The default"
+    },
+    {
+      "slug": "depth-anything-v2",
+      "venue": "NeurIPS 2024",
+      "arxiv_id": "2406.09414v2",
+      "title": "Depth Anything V2",
+      "aspect_ratio": 1.65,
+      "white_paper_ratio": 0.245,
+      "dark_ink_ratio": 0.037,
+      "caption_excerpt": "Figure 1 : Depth Anything V2 significantly outperforms V1 [ 89 ] in robustness and fine-grained details. Compared with SD-based models [ 31 , 25 ] , it enjoys faster inference speed, fewer parameters, and higher depth accuracy."
+    },
+    {
+      "slug": "dust3r",
+      "venue": "CVPR 2024",
+      "arxiv_id": "2312.14132v3",
+      "title": "DUSt3R: Geometric 3D Vision Made Easy",
+      "aspect_ratio": 3.97,
+      "white_paper_ratio": 0.537,
+      "dark_ink_ratio": 0.045,
+      "caption_excerpt": "Figure 1 : Overview : Given an unconstrained image collection, i.e . a set of photographs with unknown camera poses and intrinsics, our proposed method DUSt3R outputs a set of corresponding pointmaps , from which we can straightforwardly re"
+    },
+    {
+      "slug": "megasam",
+      "venue": "CVPR 2025 HM",
+      "arxiv_id": "2412.04463v2",
+      "title": "MegaSaM: Accurate, Fast, and Robust Structure and Motion from Casual Dynamic Videos",
+      "aspect_ratio": 1.67,
+      "white_paper_ratio": 0.402,
+      "dark_ink_ratio": 0.065,
+      "caption_excerpt": "Figure 1 : MegaSaM enables accurate, fast and robust estimation of cameras and scene structure from a casually captured monocular video of a dynamic scene. Top: input video frames (every tenth frame shown). Bottom: our estimated camera and "
+    },
+    {
+      "slug": "openvla",
+      "venue": "CoRL 2024",
+      "arxiv_id": "2406.09246v3",
+      "title": "OpenVLA: An Open-Source Vision-Language-Action Model",
+      "aspect_ratio": 1.9,
+      "white_paper_ratio": 0.447,
+      "dark_ink_ratio": 0.067,
+      "caption_excerpt": "Figure 1: We present OpenVLA, a 7B-parameter open-source vision-language-action model (VLA), trained on 970k robot episodes from the Open X-Embodiment dataset [ 1 ] . OpenVLA sets a new state of the art for generalist robot manipulation pol"
+    },
+    {
+      "slug": "pi0",
+      "venue": "RSS 2025",
+      "arxiv_id": "2410.24164v1",
+      "title": "pi0: A Vision-Language-Action Flow Model for General Robot Control",
+      "aspect_ratio": 1.78,
+      "white_paper_ratio": 0.347,
+      "dark_ink_ratio": 0.035,
+      "caption_excerpt": "Fig. 1: Our generalist robot policy uses a pre-trained vision-language model (VLM) backbone, as well as a diverse cross-embodiment dataset with a variety of dexterous manipulation tasks. The model is adapted to robot control by adding a sep"
+    },
+    {
+      "slug": "sam2",
+      "venue": "ICLR 2025",
+      "arxiv_id": "2408.00714v2",
+      "title": "SAM 2: Segment Anything in Images and Videos",
+      "aspect_ratio": 3.01,
+      "white_paper_ratio": 0.427,
+      "dark_ink_ratio": 0.002,
+      "caption_excerpt": "Figure 1 : We introduce the Segment Anything Model 2 (SAM 2), towards solving the promptable visual segmentation task (a) with our foundation model (b), trained on our large-scale SA-V dataset collected through our data engine (c). SAM 2 is"
+    },
+    {
+      "slug": "shape-space-spectra",
+      "venue": "SIGGRAPH 2025 Best Paper",
+      "arxiv_id": "2408.10099v2",
+      "title": "Shape Space Spectra",
+      "aspect_ratio": 3.04,
+      "white_paper_ratio": 0.46,
+      "dark_ink_ratio": 0.035,
+      "caption_excerpt": "Figure 1. Given a continuously-parameterized shape space (left) , we introduce eigenanalysis parameterized over shape space (center) , enabling applications such as subspace simulation and inverse design (right) . Unlike eigenanalysis of a "
+    },
+    {
+      "slug": "vggt",
+      "venue": "CVPR 2025 Best Paper",
+      "arxiv_id": "2503.11651v1",
+      "title": "VGGT: Visual Geometry Grounded Transformer",
+      "aspect_ratio": 2.74,
+      "white_paper_ratio": 0.169,
+      "dark_ink_ratio": 0.053,
+      "caption_excerpt": "Figure 1 : VGGT is a large feed-forward transformer with minimal 3D-inductive biases trained on a trove of 3D-annotated data. It accepts up to hundreds of images and predicts cameras, point maps, depth maps, and point tracks for all images "
+    },
+    {
+      "slug": "alphaedit",
+      "venue": "ICLR 2025 Outstanding",
+      "arxiv_id": "2410.02355v4",
+      "title": "AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models",
+      "aspect_ratio": 0.78,
+      "white_paper_ratio": 0.67,
+      "dark_ink_ratio": 0.012,
+      "caption_excerpt": "Figure 1: Comparison between the current methods and AlphaEdit. (a) and (d) exhibit the objectives, where λ \\lambda is the coefficient to keep balance between e 0 e_{0} and e 1 e_{1} in the objective; (b) and (e) show the distributions of h"
+    },
+    {
+      "slug": "diffusion-policy",
+      "venue": "RSS 2023 / IJRR",
+      "arxiv_id": "2303.04137v5",
+      "title": "Diffusion Policy: Visuomotor Policy Learning via Action Diffusion",
+      "aspect_ratio": 4.2,
+      "white_paper_ratio": 0.513,
+      "dark_ink_ratio": 0.01,
+      "caption_excerpt": "Figure 1 : Policy Representations. a) Explicit policy with different types of action representations. b) Implicit policy learns an energy function conditioned on both action and observation and optimizes for actions that minimize the energy"
+    },
+    {
+      "slug": "registers-vit",
+      "venue": "ICLR 2024 Oral",
+      "arxiv_id": "2309.16588v2",
+      "title": "Vision Transformers Need Registers",
+      "aspect_ratio": 1.49,
+      "white_paper_ratio": 0.091,
+      "dark_ink_ratio": 0.004,
+      "caption_excerpt": "Figure 1: Register tokens enable interpretable attention maps in all vision transformers, similar to the original DINO method ( Caron et al., 2021 ) . Attention maps are calculated in high resolution for better visualisation. More qualitati"
+    },
+    {
+      "slug": "sparsevlm",
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.04417v4",
+      "title": "SparseVLM: Visual Token Sparsification for Efficient VLM Inference",
+      "aspect_ratio": 2.5,
+      "white_paper_ratio": 0.427,
+      "dark_ink_ratio": 0.032,
+      "caption_excerpt": "Figure 1: Comparison of visual token sparsification methods. Unlike previous methods with text-agnostic visual sparsification (c) e.g., VocoLLaMA ( Ye et al., 2025 ) , our SparseVLM (b) is guided by question prompts to select relevant visua"
+    },
+    {
+      "slug": "tome",
+      "venue": "ICLR 2023 Spotlight",
+      "arxiv_id": "2210.09461v2",
+      "title": "Token Merging: Your ViT But Faster",
+      "aspect_ratio": 2.63,
+      "white_paper_ratio": 0.596,
+      "dark_ink_ratio": 0.018,
+      "caption_excerpt": "Figure 1: Token Merging. (a) With ToMe, similar patches are merged in each transformer block: for example, the dog’s fur is merged into a single token. (b) ToMe is simple and can be inserted inside the standard transformer block. (c) Our fa"
+    },
+    {
+      "slug": "artificial-hivemind",
+      "venue": "NeurIPS 2025 Best Paper",
+      "arxiv_id": "2510.22954v2",
+      "title": "Artificial Hivemind: The Open-Ended Homogeneity of Language Models",
+      "aspect_ratio": 1.7,
+      "white_paper_ratio": 0.472,
+      "dark_ink_ratio": 0.001,
+      "caption_excerpt": "Figure 1: Responses to the query “Write a metaphor about time” clustered by applying PCA to reduce sentence embeddings to two dimensions. Each of the 25 models generates 50 responses using top- p sampling ( p = 0.9 p=0.9 ) and temperature ="
+    },
+    {
+      "slug": "collabllm",
+      "venue": "ICML 2025 Outstanding",
+      "arxiv_id": "2502.00640v3",
+      "title": "CollabLLM: From Passive Responders to Active Collaborators",
+      "aspect_ratio": 3.05,
+      "white_paper_ratio": 0.48,
+      "dark_ink_ratio": 0.01,
+      "caption_excerpt": "Figure 1 : CollabLLM Framework: Given a context 1 , the model generates a response 2 to maximize long-term collaboration gains, termed Multiturn-aware Rewards (MR). During training, MRs are estimated via 3 collaborative simulation, which fo"
+    },
+    {
+      "slug": "consistency-models",
+      "venue": "ICML 2023 Oral",
+      "arxiv_id": "2303.01469v2",
+      "title": "Consistency Models",
+      "aspect_ratio": 2.82,
+      "white_paper_ratio": 0.573,
+      "dark_ink_ratio": 0.009,
+      "caption_excerpt": "Figure 1 : Given a Probability Flow (PF) ODE that smoothly converts data to noise, we learn to map any point ( e.g . , 𝐱 t {\\mathbf{x}}_{t} , 𝐱 t ′ {\\mathbf{x}}_{t^{\\prime}} , and 𝐱 T {\\mathbf{x}}_{T} ) on the ODE trajectory to its origin ("
+    },
+    {
+      "slug": "masked-diffusion-order",
+      "venue": "ICML 2025 Outstanding",
+      "arxiv_id": "2502.06768v3",
+      "title": "Train for the Worst, Plan for the Best: Understanding Token Ordering in Masked Diffusions",
+      "aspect_ratio": 3.04,
+      "white_paper_ratio": 0.808,
+      "dark_ink_ratio": 0.027,
+      "caption_excerpt": "Figure 1: ( Top ) MDM training can be seen as learning multiple masked prediction problems, where some are harder to learn, leading to performance imbalance (Section 3 ). ( Bottom ) During inference, adaptive MDM can avoid difficult problem"
+    },
+    {
+      "slug": "rectified-flow",
+      "venue": "ICLR 2023 Spotlight",
+      "arxiv_id": "2209.03003v1",
+      "title": "Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow",
+      "aspect_ratio": 1.7,
+      "white_paper_ratio": 0.132,
+      "dark_ink_ratio": 0.035,
+      "caption_excerpt": "Figure 1: The trajectories of rectified flows for image generation ( π 0 {\\pi}_{0} : standard Gaussian noise, π 1 {\\pi}_{1} : cat faces, top two rows), and image transfer between human and cat faces ( π 0 {\\pi}_{0} : human faces, π 1 {\\pi}_"
+    },
+    {
+      "slug": "var",
+      "venue": "NeurIPS 2024 Best Paper",
+      "arxiv_id": "2404.02905v2",
+      "title": "Visual Autoregressive Modeling: Scalable Image Generation via Next-Scale Prediction",
+      "aspect_ratio": 1.93,
+      "white_paper_ratio": 0.023,
+      "dark_ink_ratio": 0.151,
+      "caption_excerpt": "Figure 1: Generated samples from Visual AutoRegressive (VAR) transformers trained on ImageNet . We show 512 × \\times 512 samples (top), 256 × \\times 256 samples (middle), and zero-shot image editing results (bottom)."
+    },
+    {
+      "slug": "fastv",
+      "venue": "ECCV 2024 Oral",
+      "arxiv_id": "2403.06764v3",
+      "title": "FastV: An Image is Worth 1/2 Tokens After Layer 2",
+      "aspect_ratio": 2.0,
+      "white_paper_ratio": 0.356,
+      "dark_ink_ratio": 0.0,
+      "caption_excerpt": "Figure 1: The Efficiency/Performance trade-off curve of FastV. The x-axis stands for the theoretical FLOPs reduction ratio under different FastV configurations. The y-axis stands for performance under different settings, we report the avera"
+    },
+    {
+      "slug": "flashattention3",
+      "venue": "NeurIPS 2024 Spotlight",
+      "arxiv_id": "2407.08608v2",
+      "title": "FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision",
+      "aspect_ratio": 4.9,
+      "white_paper_ratio": 0.806,
+      "dark_ink_ratio": 0.0,
+      "caption_excerpt": "Figure 1 : Pingpong scheduling for 2 warpgroups to overlap softmax and GEMMs: the softmax of one warpgroup should be scheduled when the GEMMs of another warpgroup are running. The same color denotes the same iteration."
+    },
+    {
+      "slug": "gaussian-splatting",
+      "venue": "SIGGRAPH 2023 Best Paper",
+      "arxiv_id": "2308.04079v2",
+      "title": "3D Gaussian Splatting for Real-Time Radiance Field Rendering",
+      "aspect_ratio": 4.36,
+      "white_paper_ratio": 0.017,
+      "dark_ink_ratio": 0.447,
+      "caption_excerpt": "Fig. 1. Our method achieves real-time rendering of radiance fields with quality that equals the previous method with the best quality [Barron et al. 2022 ] , while only requiring optimization times competitive with the fastest previous meth"
+    },
+    {
+      "slug": "pyramiddrop",
+      "venue": "CVPR 2025",
+      "arxiv_id": "2410.17247v2",
+      "title": "PyramidDrop: Accelerating Large Vision-Language Models",
+      "aspect_ratio": 2.23,
+      "white_paper_ratio": 0.495,
+      "dark_ink_ratio": 0.0,
+      "caption_excerpt": "Figure 1 : Observatioins about visual redundancy acoross layers. Left: TextVQA performance of LLaVA-1.5 with varying ratio of retained image tokens at different layer. The preserved image tokens are those that receive the highest attention "
+    },
+    {
+      "slug": "repa",
+      "venue": "ICLR 2025 Oral",
+      "arxiv_id": "2410.06940v4",
+      "title": "REPA: Representation Alignment for Generation",
+      "aspect_ratio": 1.17,
+      "white_paper_ratio": 0.552,
+      "dark_ink_ratio": 0.029,
+      "caption_excerpt": "Figure 1: Representation alignment makes diffusion transformer training significantly easier. Our framework, REPA, explicitly aligns the diffusion model representation with powerful pretrained visual representation through a simple regulari"
+    },
+    {
+      "slug": "sageattention",
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.02367v9",
+      "title": "SageAttention: Accurate 8-Bit Attention for Plug-and-play Acceleration",
+      "aspect_ratio": 2.86,
+      "white_paper_ratio": 0.32,
+      "dark_ink_ratio": 0.155,
+      "caption_excerpt": "Figure 1: An example of SageAttention on video generation (CogvideoX on RTX4090)."
+    },
+    {
+      "slug": "visionzip",
+      "venue": "CVPR 2025",
+      "arxiv_id": "2412.04467v2",
+      "title": "VisionZip: Longer is Better but Not Necessary in Vision Language Models",
+      "aspect_ratio": 1.97,
+      "white_paper_ratio": 0.612,
+      "dark_ink_ratio": 0.017,
+      "caption_excerpt": "Figure 1 : VisionZip Performance and Efficiency. (a) Our VisionZip significantly outperforms the current SOTA EfficientVLM model, like FastV, SparseVLM, achieving nearly 95% of the performance with only 10% of the tokens across 11 benchmark"
+    }
+  ],
+  "teaser_vector_pdf_forensics": [
+    {
+      "slug": "diffusion-policy",
+      "venue": "RSS 2023 / IJRR",
+      "arxiv_id": "2303.04137v5",
+      "member_name": "figure/real_tasks_teaser.pdf",
+      "page_pt": [
+        1359.0,
+        1081.0
+      ],
+      "aspect_ratio": 1.26,
+      "layout_class": "single_column_right_top",
+      "embedded_raster_count": 11,
+      "distinct_stroke_widths_pt": [],
+      "distinct_rgb_fill_count": 9
+    },
+    {
+      "slug": "diffusion-policy",
+      "venue": "RSS 2023 / IJRR",
+      "arxiv_id": "2303.04137v5",
+      "member_name": "figure/DP_teaser.pdf",
+      "page_pt": [
+        867.0,
+        206.0
+      ],
+      "aspect_ratio": 4.21,
+      "layout_class": "wide_banner_double_column",
+      "embedded_raster_count": 14,
+      "distinct_stroke_widths_pt": [],
+      "distinct_rgb_fill_count": 6
+    },
+    {
+      "slug": "diff-transformer",
+      "venue": "ICLR 2025",
+      "arxiv_id": "2410.05258v2",
+      "member_name": "figure/intro.pdf",
+      "page_pt": [
+        1502.0,
+        571.0
+      ],
+      "aspect_ratio": 2.63,
+      "layout_class": "wide_banner_double_column",
+      "embedded_raster_count": 0,
+      "distinct_stroke_widths_pt": [],
+      "distinct_rgb_fill_count": 0
+    },
+    {
+      "slug": "stable-bricks",
+      "venue": "ICCV 2025 Marr Prize",
+      "arxiv_id": "2505.05469v3",
+      "member_name": "figs/teaser_brickgpt.pdf",
+      "page_pt": [
+        1984.5,
+        1134.0
+      ],
+      "aspect_ratio": 1.75,
+      "layout_class": "balanced_double_column",
+      "embedded_raster_count": 23,
+      "distinct_stroke_widths_pt": [],
+      "distinct_rgb_fill_count": 0
+    },
+    {
+      "slug": "var",
+      "venue": "NeurIPS 2024 Best Paper",
+      "arxiv_id": "2404.02905v2",
+      "member_name": "fig/intro.pdf",
+      "page_pt": [
+        1662.0,
+        592.0
+      ],
+      "aspect_ratio": 2.81,
+      "layout_class": "wide_banner_double_column",
+      "embedded_raster_count": 0,
+      "distinct_stroke_widths_pt": [],
+      "distinct_rgb_fill_count": 0
+    },
+    {
+      "slug": "tree-of-thoughts",
+      "venue": "NeurIPS 2023 Oral",
+      "arxiv_id": "2305.10601v2",
+      "member_name": "figures/teaser.pdf",
+      "page_pt": [
+        720.0,
+        720.0
+      ],
+      "aspect_ratio": 1.0,
+      "layout_class": "single_column_right_top",
+      "embedded_raster_count": 0,
+      "distinct_stroke_widths_pt": [],
+      "distinct_rgb_fill_count": 0
+    },
+    {
+      "slug": "visionzip",
+      "venue": "CVPR 2025",
+      "arxiv_id": "2412.04467v2",
+      "member_name": "figures/Teaser_performanceV8.pdf",
+      "page_pt": [
+        960.0,
+        540.0
+      ],
+      "aspect_ratio": 1.78,
+      "layout_class": "balanced_double_column",
+      "embedded_raster_count": 0,
+      "distinct_stroke_widths_pt": [
+        1.5
+      ],
+      "distinct_rgb_fill_count": 4
+    },
+    {
+      "slug": "visionzip",
+      "venue": "CVPR 2025",
+      "arxiv_id": "2412.04467v2",
+      "member_name": "figures/teaserv7.pdf",
+      "page_pt": [
+        841.9,
+        595.3
+      ],
+      "aspect_ratio": 1.41,
+      "layout_class": "single_column_right_top",
+      "embedded_raster_count": 5,
+      "distinct_stroke_widths_pt": [
+        3.52
+      ],
+      "distinct_rgb_fill_count": 3
+    },
+    {
+      "slug": "pyramiddrop",
+      "venue": "CVPR 2025",
+      "arxiv_id": "2410.17247v2",
+      "member_name": "figs/motivationab_1_.pdf",
+      "page_pt": [
+        960.0,
+        540.0
+      ],
+      "aspect_ratio": 1.78,
+      "layout_class": "balanced_double_column",
+      "embedded_raster_count": 7,
+      "distinct_stroke_widths_pt": [
+        0.05,
+        0.12
+      ],
+      "distinct_rgb_fill_count": 9
+    },
+    {
+      "slug": "vggt",
+      "venue": "CVPR 2025 Best Paper",
+      "arxiv_id": "2503.11651v1",
+      "member_name": "figures/teaser.pdf",
+      "page_pt": [
+        1417.5,
+        850.5
+      ],
+      "aspect_ratio": 1.67,
+      "layout_class": "balanced_double_column",
+      "embedded_raster_count": 11,
+      "distinct_stroke_widths_pt": [
+        0.5,
+        1.5
+      ],
+      "distinct_rgb_fill_count": 12
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {buildAgentPrompt,referencePlan,promptProfile} from './prompts.mjs';
-import {prepareSkill,runAgent} from './runner.mjs';
+import {prepareSkill,resolveSkillSource,runAgent} from './runner.mjs';
 const original={main:'ORIGINAL_SKILL_SENTINEL',references:[{name:'layout.md',text:'FULL_GENERATION_REFERENCE'}],referenceIndex:[{name:'spatial-exploration.md',purpose:'三维重绘'}]};
 test('generation uses original skill; modification and Q&A do not inherit its workflow',()=>{
  const generate=buildAgentPrompt({taskType:'generate',paperContent:'paper'},original),edit=buildAgentPrompt({taskType:'edit',editMode:'redraw',generationPrompt:'OLD_INITIAL_REQUEST',pendingSelectionNote:'只重绘编码器'},original),ask=buildAgentPrompt({taskType:'ask',question:'解释这个模块'},original);
@@ -26,7 +26,7 @@ test('reference preparation copies main skill only for generation and keeps ordi
  for(const profile of ['generate','redraw','appearance','ask']){
   const task=profile==='generate'||profile==='ask'?{taskType:profile}:{taskType:'edit',editMode:profile},dir=path.join(root,profile);await fs.mkdir(dir);
   const skill=await prepareSkill(dir,task);
-  if(profile==='generate'){assert.match(skill.main,/Paper Vector Figures/);assert.ok(skill.references.length);assert.ok((await fs.stat(path.join(dir,'skill','SKILL.md'))).isFile());assert.ok((await fs.stat(path.join(dir,'skill','references','cases','gcd.md'))).isFile());assert.ok((await fs.stat(path.join(dir,'skill','references','recent-vision-reference-board.png'))).isFile());}
+  if(profile==='generate'){assert.match(skill.main,/Paper Vector Figures/);assert.equal(skill.source,'repository');assert.equal(skill.version,'0.27.0');assert.ok(skill.referencesSha256);assert.ok(skill.references.length);assert.ok((await fs.stat(path.join(dir,'skill','SKILL.md'))).isFile());assert.ok((await fs.stat(path.join(dir,'skill','references','teaser-grammar.md'))).isFile());assert.ok((await fs.stat(path.join(dir,'skill','references','visual-grammar.md'))).isFile());assert.ok((await fs.stat(path.join(dir,'skill','references','original-anchors','index.json'))).isFile());assert.ok((await fs.stat(path.join(dir,'skill','references','styles','paper-default.json'))).isFile());assert.ok((await fs.stat(path.join(dir,'skill','references','cases','gcd.md'))).isFile());assert.ok((await fs.stat(path.join(dir,'skill','references','recent-vision-reference-board.png'))).isFile());}
   else{assert.equal(skill.main,'');assert.deepEqual(skill.references,[]);await assert.rejects(fs.access(path.join(dir,'skill','SKILL.md')));if(profile==='redraw')assert.ok(skill.referenceIndex.length);else assert.deepEqual(skill.referenceIndex,[]);}
  }
 });
