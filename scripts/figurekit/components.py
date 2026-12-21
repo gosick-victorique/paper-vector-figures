@@ -2746,3 +2746,835 @@ def add_preference_reversal(
         nodes.append(scene.register_node(lnode))
 
     return nodes
+
+
+# ---------------------------------------------------------------------------
+# Process-diagram visual-verb primitives (v0.28.0)
+# ---------------------------------------------------------------------------
+
+
+def add_stacked_thumbnails(
+    scene: Scene,
+    id: str,
+    x: float,
+    y: float,
+    thumb_w: float,
+    thumb_h: float,
+    *,
+    mode: str = 'stack',
+    count: int = 3,
+    offset_dx: float | None = None,
+    offset_dy: float | None = None,
+    gap: float | None = None,
+    fill: str | None = None,
+    stroke_color: str | None = None,
+    inner_markups: Sequence[str] | None = None,
+    labels: Sequence[str] | None = None,
+    caption: str | None = None,
+    font_pt: float = 7.6,
+    semantic_ref: str | None = None,
+    layer: int = 20,
+) -> SceneNode:
+    """Multiple samples as slightly offset stacked equal-ratio thumbnails, or long sequence with head/ellipsis/tail."""
+    if mode not in ('stack', 'sequence'):
+        raise ValueError(f'mode must be "stack" or "sequence", got {mode!r}')
+    n = max(2, int(count))
+    sw = scene.style.stroke('object_outline')
+    st = stroke_color or scene.style.ink('primary')
+    base_fill = fill or scene.style.role('data')['ghost']
+    sem = f' data-semantic-ref="{escape(semantic_ref)}"' if semantic_ref else ''
+    parts = [f'<g data-id="{escape(id)}" data-primitive="stacked_thumbnails"{sem}>']
+    sub_anchors: dict[str, Anchor] = {}
+
+    if mode == 'stack':
+        dx = offset_dx if offset_dx is not None else max(2.2, min(thumb_w * 0.14, scene.mm(1.8)))
+        dy = offset_dy if offset_dy is not None else max(1.8, min(thumb_h * 0.14, scene.mm(1.5)))
+        total_w = thumb_w + (n - 1) * dx
+        total_h = thumb_h + (n - 1) * dy
+        for k in range(n):
+            # Back-to-front draw order: k=0 is furthest back (top-right), k=n-1 is front-most (bottom-left)
+            fx = x + (n - 1 - k) * dx
+            fy = y + k * dy
+            layer_fill = '#FFFFFF' if k == n - 1 else lerp_hex(base_fill, '#FFFFFF', 0.25 * (n - 1 - k) / max(1, n - 1))
+            parts.append(
+                f'<rect x="{fx:.2f}" y="{fy:.2f}" width="{thumb_w:.2f}" height="{thumb_h:.2f}" '
+                f'fill="{layer_fill}" stroke="{st}" stroke-width="{sw:.2f}"/>'
+            )
+            if inner_markups and k < len(inner_markups) and inner_markups[k]:
+                parts.append(f'<g transform="translate({fx:.2f},{fy:.2f})">{inner_markups[k]}</g>')
+            fb = BBox(fx, fy, thumb_w, thumb_h)
+            sub_anchors[f'frame:{k}'] = Anchor(id, f'frame:{k}', fb.center, 'center', fb.to_polygon(), semantic_ref)
+        bounds = BBox(x, y, total_w, total_h)
+    else:
+        g = gap if gap is not None else max(2.5, scene.mm(1.4))
+        ellipsis_w = max(thumb_w * 0.65, scene.mm(4.5))
+        xs = [x, x + thumb_w + g, x + 2.0 * (thumb_w + g) + ellipsis_w]
+        total_w = xs[-1] + thumb_w - x
+        total_h = thumb_h
+        for idx, fx in enumerate(xs):
+            parts.append(
+                f'<rect x="{fx:.2f}" y="{y:.2f}" width="{thumb_w:.2f}" height="{thumb_h:.2f}" '
+                f'fill="{base_fill if idx < 2 else "#FFFFFF"}" stroke="{st}" stroke-width="{sw:.2f}"/>'
+            )
+            if inner_markups and idx < len(inner_markups) and inner_markups[idx]:
+                parts.append(f'<g transform="translate({fx:.2f},{y:.2f})">{inner_markups[idx]}</g>')
+            if labels and idx < len(labels) and labels[idx]:
+                fs_l = scene.style.pt_to_units(max(6.5, font_pt - 0.4))
+                parts.append(
+                    f'<text x="{fx + thumb_w * 0.5:.2f}" y="{y + thumb_h * 0.5 + fs_l * 0.34:.2f}" '
+                    f'font-family="{escape(scene.style.font_family)}" font-size="{fs_l:.2f}" '
+                    f'font-weight="500" fill="{st}" text-anchor="middle">{escape(labels[idx])}</text>'
+                )
+            fb = BBox(fx, y, thumb_w, thumb_h)
+            sub_anchors[f'frame:{idx}'] = Anchor(id, f'frame:{idx}', fb.center, 'center', fb.to_polygon(), semantic_ref)
+        ex_mid = x + 2.0 * thumb_w + g + 0.5 * (g + ellipsis_w)
+        ey_mid = y + thumb_h * 0.5
+        dot_r = max(1.0, scene.style.pt_to_units(1.05))
+        for d_idx in (-1, 0, 1):
+            parts.append(f'<circle cx="{ex_mid + d_idx * dot_r * 3.2:.2f}" cy="{ey_mid:.2f}" r="{dot_r:.2f}" fill="{st}"/>')
+        bounds = BBox(x, y, total_w, total_h)
+
+    if caption:
+        fs_c = scene.style.pt_to_units(font_pt)
+        cy_lbl = bounds.y2 + fs_c * 1.15
+        parts.append(
+            f'<text x="{bounds.center[0]:.2f}" y="{cy_lbl:.2f}" '
+            f'font-family="{escape(scene.style.font_family)}" font-size="{fs_c:.2f}" '
+            f'font-weight="500" fill="{scene.style.ink("primary")}" text-anchor="middle">{escape(caption)}</text>'
+        )
+        scene._text_records.append({'id': f'{id}:caption', 'text': caption, 'pt': font_pt, 'weight': 500})
+
+    parts.append('</g>')
+    node = SceneNode(
+        id=id,
+        kind='stacked_thumbnails',
+        bounds=bounds,
+        markup='\n'.join(parts),
+        layer=layer,
+        sub_anchors=sub_anchors,
+        semantic_ref=semantic_ref,
+    )
+    return scene.register_node(node)
+
+
+def add_switch_gate(
+    scene: Scene,
+    id: str,
+    cx: float,
+    cy: float,
+    *,
+    width: float | None = None,
+    height: float | None = None,
+    closed: bool = False,
+    control_side: str = 'top',
+    stroke_color: str | None = None,
+    control_color: str | None = None,
+    label: str | None = None,
+    font_pt: float = 7.6,
+    semantic_ref: str | None = None,
+    layer: int = 25,
+) -> SceneNode:
+    """Conditional control switch contact on a signal path with perpendicular side control entry."""
+    w = width if width is not None else scene.mm(9.0)
+    h = height if height is not None else scene.mm(5.4)
+    st = stroke_color or scene.style.ink('flow', fallback='primary')
+    ctrl_col = control_color or scene.style.role('control')['base']
+    sw_flow = scene.style.stroke('primary_flow')
+    sw_fine = scene.style.stroke('internal_grid')
+
+    x0, x1 = cx - w * 0.5, cx + w * 0.5
+    p_left = (x0 + w * 0.24, cy)
+    p_right = (x1 - w * 0.24, cy)
+    term_r = max(1.4, scene.style.pt_to_units(1.45))
+
+    sem = f' data-semantic-ref="{escape(semantic_ref)}"' if semantic_ref else ''
+    parts = [f'<g data-id="{escape(id)}" data-primitive="switch_gate"{sem}>']
+    # Lead stubs to left/right terminals
+    parts.append(f'<line x1="{x0:.2f}" y1="{cy:.2f}" x2="{p_left[0] - term_r:.2f}" y2="{cy:.2f}" stroke="{st}" stroke-width="{sw_flow:.2f}"/>')
+    parts.append(f'<line x1="{p_right[0] + term_r:.2f}" y1="{cy:.2f}" x2="{x1:.2f}" y2="{cy:.2f}" stroke="{st}" stroke-width="{sw_flow:.2f}"/>')
+    # Switch blade (angled open or horizontal closed)
+    if closed:
+        parts.append(f'<line x1="{p_left[0] + term_r:.2f}" y1="{cy:.2f}" x2="{p_right[0] - term_r:.2f}" y2="{cy:.2f}" stroke="{st}" stroke-width="{sw_flow:.2f}"/>')
+    else:
+        blade_lift = h * 0.42 if control_side == 'top' else -h * 0.42
+        parts.append(
+            f'<line x1="{p_left[0]:.2f}" y1="{cy:.2f}" x2="{p_right[0] - w * 0.04:.2f}" y2="{cy - blade_lift:.2f}" '
+            f'stroke="{st}" stroke-width="{sw_flow:.2f}" stroke-linecap="round"/>'
+        )
+    # Contact terminals
+    parts.append(f'<circle cx="{p_left[0]:.2f}" cy="{p_left[1]:.2f}" r="{term_r:.2f}" fill="#FFFFFF" stroke="{st}" stroke-width="{sw_flow:.2f}"/>')
+    parts.append(f'<circle cx="{p_right[0]:.2f}" cy="{p_right[1]:.2f}" r="{term_r:.2f}" fill="#FFFFFF" stroke="{st}" stroke-width="{sw_flow:.2f}"/>')
+    # Control linkage tick from top or bottom toward the switch blade midpoint
+    ctrl_y = (cy - h * 0.5) if control_side == 'top' else (cy + h * 0.5)
+    ctrl_mid_y = (cy - h * 0.18) if control_side == 'top' else (cy + h * 0.18)
+    ctrl_dash = scene.style.line_pattern('control') or '1.4,1.8'
+    parts.append(
+        f'<line x1="{cx:.2f}" y1="{ctrl_y:.2f}" x2="{cx:.2f}" y2="{ctrl_mid_y:.2f}" '
+        f'stroke="{ctrl_col}" stroke-width="{sw_fine:.2f}" stroke-dasharray="{ctrl_dash}"/>'
+    )
+
+    if label:
+        fs_l = scene.style.pt_to_units(font_pt)
+        ly = (cy + h * 0.5 + fs_l * 1.1) if control_side == 'top' else (cy - h * 0.5 - fs_l * 0.35)
+        parts.append(
+            f'<text x="{cx:.2f}" y="{ly:.2f}" font-family="{escape(scene.style.font_family)}" '
+            f'font-size="{fs_l:.2f}" font-weight="500" fill="{scene.style.ink("primary")}" text-anchor="middle">{escape(label)}</text>'
+        )
+        scene._text_records.append({'id': f'{id}:label', 'text': label, 'pt': font_pt, 'weight': 500})
+
+    parts.append('</g>')
+    bounds = BBox(x0, cy - h * 0.5, w, h)
+    poly = bounds.to_polygon()
+    sub_anchors = {
+        'control': Anchor(id, 'control', (cx, ctrl_y), control_side, poly, semantic_ref),
+        'control_top': Anchor(id, 'control_top', (cx, cy - h * 0.5), 'top', poly, semantic_ref),
+        'control_bottom': Anchor(id, 'control_bottom', (cx, cy + h * 0.5), 'bottom', poly, semantic_ref),
+    }
+    node = SceneNode(
+        id=id,
+        kind='switch_gate',
+        bounds=bounds,
+        markup='\n'.join(parts),
+        layer=layer,
+        sub_anchors=sub_anchors,
+        semantic_ref=semantic_ref,
+    )
+    return scene.register_node(node)
+
+
+def add_weighted_sum(
+    scene: Scene,
+    id: str,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    *,
+    n_branches: int = 3,
+    branch_colors: Sequence[str] | None = None,
+    weights: Sequence[str] | None = None,
+    sum_fill: str = '#FFFFFF',
+    stroke_color: str | None = None,
+    label: str | None = None,
+    font_pt: float = 7.6,
+    semantic_ref: str | None = None,
+    layer: int = 22,
+) -> SceneNode:
+    """Explicit weighted-sum verb: short source vectors -> weight dots -> Sigma ring (distinct from concatenation)."""
+    n = max(2, int(n_branches))
+    st = stroke_color or scene.style.ink('primary')
+    sw_fine = scene.style.stroke('internal_grid')
+    sw_out = scene.style.stroke('object_outline')
+    default_cols = [
+        scene.style.role('data')['base'],
+        scene.style.role('data')['token'],
+        scene.style.role('interaction')['base'],
+        scene.style.role('selection')['base'],
+    ]
+    cols = [branch_colors[k] if (branch_colors and k < len(branch_colors)) else default_cols[k % len(default_cols)] for k in range(n)]
+
+    vec_w = w * 0.34
+    vec_h = min(h / (n * 1.55), scene.mm(2.8))
+    sigma_r = min(h * 0.24, w * 0.14, scene.mm(4.0))
+    sigma_cx = x + w - sigma_r
+    sigma_cy = y + h * 0.5
+    dot_x = x + vec_w + (sigma_cx - sigma_r - (x + vec_w)) * 0.48
+    dot_r = max(1.7, min(vec_h * 0.52, scene.style.pt_to_units(2.5)))
+
+    sem = f' data-semantic-ref="{escape(semantic_ref)}"' if semantic_ref else ''
+    parts = [f'<g data-id="{escape(id)}" data-primitive="weighted_sum"{sem}>']
+    sub_anchors: dict[str, Anchor] = {}
+    poly = BBox(x, y, w, h).to_polygon()
+
+    for k in range(n):
+        cy_k = y + (k + 0.5) * (h / n)
+        vy_k = cy_k - vec_h * 0.5
+        col_k = cols[k]
+        # Short source vector with 3 subtle cells
+        parts.append(
+            f'<rect x="{x:.2f}" y="{vy_k:.2f}" width="{vec_w:.2f}" height="{vec_h:.2f}" '
+            f'fill="{col_k}" fill-opacity="0.88" stroke="{st}" stroke-width="{sw_fine:.2f}"/>'
+        )
+        for c_idx in (1, 2):
+            gx = x + vec_w * (c_idx / 3.0)
+            parts.append(
+                f'<line x1="{gx:.2f}" y1="{vy_k:.2f}" x2="{gx:.2f}" y2="{vy_k + vec_h:.2f}" '
+                f'stroke="#FFFFFF" stroke-opacity="0.78" stroke-width="{sw_fine:.2f}"/>'
+            )
+        # Line from vector -> weight dot -> Sigma ring boundary
+        parts.append(
+            f'<line x1="{x + vec_w:.2f}" y1="{cy_k:.2f}" x2="{dot_x - dot_r:.2f}" y2="{cy_k:.2f}" '
+            f'stroke="{st}" stroke-width="{sw_fine:.2f}"/>'
+        )
+        dx_s, dy_s = sigma_cx - dot_x, sigma_cy - cy_k
+        dist_s = max(1e-4, hypot(dx_s, dy_s))
+        sx_end = sigma_cx - (dx_s / dist_s) * sigma_r
+        sy_end = sigma_cy - (dy_s / dist_s) * sigma_r
+        parts.append(
+            f'<line x1="{dot_x + dot_r:.2f}" y1="{cy_k:.2f}" x2="{sx_end:.2f}" y2="{sy_end:.2f}" '
+            f'stroke="{st}" stroke-width="{sw_fine:.2f}"/>'
+        )
+        # Weight node dot
+        parts.append(
+            f'<circle cx="{dot_x:.2f}" cy="{cy_k:.2f}" r="{dot_r:.2f}" '
+            f'fill="{col_k}" stroke="{st}" stroke-width="{sw_fine:.2f}"/>'
+        )
+        if weights and k < len(weights) and weights[k]:
+            fs_w = scene.style.pt_to_units(max(6.5, font_pt - 0.6))
+            parts.append(
+                f'<text x="{dot_x:.2f}" y="{cy_k - dot_r - 1.4:.2f}" '
+                f'font-family="{escape(scene.style.font_family)}" font-size="{fs_w:.2f}" '
+                f'font-style="italic" font-weight="400" fill="{st}" text-anchor="middle">{escape(weights[k])}</text>'
+            )
+            scene._text_records.append({'id': f'{id}:w:{k}', 'text': weights[k], 'pt': max(6.5, font_pt - 0.6), 'weight': 400})
+        sub_anchors[f'in:{k}'] = Anchor(id, f'in:{k}', (x, cy_k), 'left', poly, semantic_ref)
+        sub_anchors[f'weight:{k}'] = Anchor(id, f'weight:{k}', (dot_x, cy_k), 'center', poly, semantic_ref)
+
+    # Sigma summation circle
+    parts.append(
+        f'<circle cx="{sigma_cx:.2f}" cy="{sigma_cy:.2f}" r="{sigma_r:.2f}" '
+        f'fill="{sum_fill}" stroke="{st}" stroke-width="{sw_out:.2f}"/>'
+    )
+    fs_sig = min(sigma_r * 1.45, scene.style.pt_to_units(9.5))
+    parts.append(
+        f'<text x="{sigma_cx:.2f}" y="{sigma_cy + fs_sig * 0.36:.2f}" '
+        f'font-family="{escape(scene.style.font_family)}" font-size="{fs_sig:.2f}" '
+        f'font-weight="600" fill="{st}" text-anchor="middle">&#x03A3;</text>'
+    )
+    if label:
+        fs_l = scene.style.pt_to_units(font_pt)
+        parts.append(
+            f'<text x="{x + w * 0.5:.2f}" y="{y + h + fs_l * 1.15:.2f}" '
+            f'font-family="{escape(scene.style.font_family)}" font-size="{fs_l:.2f}" '
+            f'font-weight="500" fill="{st}" text-anchor="middle">{escape(label)}</text>'
+        )
+        scene._text_records.append({'id': f'{id}:label', 'text': label, 'pt': font_pt, 'weight': 500})
+
+    parts.append('</g>')
+    sub_anchors['sum'] = Anchor(id, 'sum', (sigma_cx, sigma_cy), 'center', poly, semantic_ref)
+    node = SceneNode(
+        id=id,
+        kind='weighted_sum',
+        bounds=BBox(x, y, w, h),
+        markup='\n'.join(parts),
+        layer=layer,
+        sub_anchors=sub_anchors,
+        semantic_ref=semantic_ref,
+    )
+    return scene.register_node(node)
+
+
+def add_concat_vector(
+    scene: Scene,
+    id: str,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    *,
+    segment_colors: Sequence[str],
+    segment_ratios: Sequence[float] | None = None,
+    segment_labels: Sequence[str] | None = None,
+    orientation: str = 'horizontal',
+    stroke_color: str | None = None,
+    label: str | None = None,
+    font_pt: float = 7.4,
+    semantic_ref: str | None = None,
+    layer: int = 22,
+) -> SceneNode:
+    """Explicit concatenation verb: distinct source color segments joined end-to-end into one contiguous vector."""
+    k = len(segment_colors)
+    if k < 2:
+        raise ValueError('add_concat_vector requires at least 2 source segments')
+    if orientation not in ('horizontal', 'vertical'):
+        raise ValueError(f'orientation must be "horizontal" or "vertical", got {orientation!r}')
+    ratios = list(segment_ratios) if segment_ratios is not None else [1.0] * k
+    if len(ratios) != k or any(r <= 0 for r in ratios):
+        raise ValueError('segment_ratios must match segment_colors with positive entries')
+    tot = sum(ratios)
+    norm = [r / tot for r in ratios]
+
+    st = stroke_color or scene.style.ink('primary')
+    sw_out = scene.style.stroke('object_outline')
+    sw_div = scene.style.stroke('internal_grid')
+    sem = f' data-semantic-ref="{escape(semantic_ref)}"' if semantic_ref else ''
+    parts = [f'<g data-id="{escape(id)}" data-primitive="concat_vector"{sem}>']
+    sub_anchors: dict[str, Anchor] = {}
+    fs_seg = scene.style.pt_to_units(max(6.5, font_pt - 0.3))
+
+    cursor = 0.0
+    for idx, (col, frac) in enumerate(zip(segment_colors, norm)):
+        if orientation == 'horizontal':
+            sx, sy = x + cursor * w, y
+            sw_s, sh_s = frac * w, h
+        else:
+            sx, sy = x, y + cursor * h
+            sw_s, sh_s = w, frac * h
+        parts.append(f'<rect x="{sx:.2f}" y="{sy:.2f}" width="{sw_s:.2f}" height="{sh_s:.2f}" fill="{col}" stroke="none"/>')
+        if idx > 0:
+            if orientation == 'horizontal':
+                parts.append(f'<line x1="{sx:.2f}" y1="{y:.2f}" x2="{sx:.2f}" y2="{y + h:.2f}" stroke="#FFFFFF" stroke-width="{sw_div * 1.4:.2f}"/>')
+            else:
+                parts.append(f'<line x1="{x:.2f}" y1="{sy:.2f}" x2="{x + w:.2f}" y2="{sy:.2f}" stroke="#FFFFFF" stroke-width="{sw_div * 1.4:.2f}"/>')
+        if segment_labels and idx < len(segment_labels) and segment_labels[idx]:
+            ink_s = auto_contrast_ink(col, dark=scene.style.ink('primary'), light='#FFFFFF')
+            parts.append(
+                f'<text x="{sx + sw_s * 0.5:.2f}" y="{sy + sh_s * 0.5 + fs_seg * 0.34:.2f}" '
+                f'font-family="{escape(scene.style.font_family)}" font-size="{fs_seg:.2f}" '
+                f'font-weight="500" fill="{ink_s}" text-anchor="middle">{escape(segment_labels[idx])}</text>'
+            )
+            scene._text_records.append({'id': f'{id}:seg:{idx}', 'text': segment_labels[idx], 'pt': max(6.5, font_pt - 0.3), 'weight': 500})
+        sb = BBox(sx, sy, sw_s, sh_s)
+        sub_anchors[f'seg:{idx}'] = Anchor(id, f'seg:{idx}', sb.center, 'center', sb.to_polygon(), semantic_ref)
+        cursor += frac
+
+    parts.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" fill="none" stroke="{st}" stroke-width="{sw_out:.2f}"/>')
+    if label:
+        fs_l = scene.style.pt_to_units(font_pt)
+        parts.append(
+            f'<text x="{x + w * 0.5:.2f}" y="{y + h + fs_l * 1.15:.2f}" '
+            f'font-family="{escape(scene.style.font_family)}" font-size="{fs_l:.2f}" '
+            f'font-weight="500" fill="{st}" text-anchor="middle">{escape(label)}</text>'
+        )
+        scene._text_records.append({'id': f'{id}:label', 'text': label, 'pt': font_pt, 'weight': 500})
+
+    parts.append('</g>')
+    node = SceneNode(
+        id=id,
+        kind='concat_vector',
+        bounds=BBox(x, y, w, h),
+        markup='\n'.join(parts),
+        layer=layer,
+        sub_anchors=sub_anchors,
+        semantic_ref=semantic_ref,
+    )
+    return scene.register_node(node)
+
+
+def add_ranked_selection(
+    scene: Scene,
+    id: str,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    *,
+    mode: str = 'candidate_row',
+    scores: Sequence[float] | None = None,
+    n_candidates: int = 5,
+    selected_indices: Sequence[int] = (1,),
+    candidate_labels: Sequence[str] | None = None,
+    label: str | None = None,
+    font_pt: float = 7.4,
+    semantic_ref: str | None = None,
+    layer: int = 22,
+) -> SceneNode:
+    """Sorting (monotonically varying short bars) or filtering (candidate array with only selected items highlighted)."""
+    if mode not in ('ranked_bars', 'candidate_row'):
+        raise ValueError(f'mode must be "ranked_bars" or "candidate_row", got {mode!r}')
+    st = scene.style.ink('primary')
+    sw_out = scene.style.stroke('object_outline')
+    sw_fine = scene.style.stroke('internal_grid')
+    sel_col = scene.style.role('selection')['base']
+    sel_fill = scene.style.role('selection')['fill']
+    base_col = scene.style.role('data')['base']
+    muted_fill = scene.style.ink('zone_neutral', fallback='grid')
+    sel_set = set(selected_indices)
+
+    sem = f' data-semantic-ref="{escape(semantic_ref)}"' if semantic_ref else ''
+    parts = [f'<g data-id="{escape(id)}" data-primitive="ranked_selection"{sem}>']
+    sub_anchors: dict[str, Anchor] = {}
+
+    if mode == 'ranked_bars':
+        vals = list(scores) if scores is not None else [1.0 - 0.16 * i for i in range(max(3, int(n_candidates)))]
+        n = len(vals)
+        vmax = max(max(vals), 1e-6)
+        gap = max(1.6, w * 0.05)
+        bw = (w - gap * (n - 1)) / n
+        base_y = y + h
+        parts.append(f'<line x1="{x:.2f}" y1="{base_y:.2f}" x2="{x + w:.2f}" y2="{base_y:.2f}" stroke="{st}" stroke-width="{sw_fine:.2f}"/>')
+        for idx, val in enumerate(vals):
+            bh = max(2.0, (max(0.0, float(val)) / vmax) * (h - 1.5))
+            bx = x + idx * (bw + gap)
+            by = base_y - bh
+            is_sel = idx in sel_set
+            fill_c = sel_col if is_sel else base_col
+            parts.append(
+                f'<rect x="{bx:.2f}" y="{by:.2f}" width="{bw:.2f}" height="{bh:.2f}" '
+                f'fill="{fill_c}" fill-opacity="{0.95 if is_sel else 0.72}" '
+                f'stroke="{st if is_sel else "none"}" stroke-width="{sw_fine if is_sel else 0:.2f}"/>'
+            )
+            bb = BBox(bx, by, bw, bh)
+            sub_anchors[f'cand:{idx}'] = Anchor(id, f'cand:{idx}', bb.center, 'top', bb.to_polygon(), semantic_ref)
+            if is_sel and 'selected' not in sub_anchors:
+                sub_anchors['selected'] = Anchor(id, 'selected', (bx + bw * 0.5, by), 'top', bb.to_polygon(), semantic_ref)
+    else:
+        n = max(2, len(candidate_labels) if candidate_labels else int(n_candidates))
+        gap = max(1.8, w * 0.04)
+        cw = (w - gap * (n - 1)) / n
+        fs_c = scene.style.pt_to_units(max(6.5, font_pt - 0.4))
+        for idx in range(n):
+            cx0 = x + idx * (cw + gap)
+            is_sel = idx in sel_set
+            fill_c = sel_fill if is_sel else muted_fill
+            stroke_c = sel_col if is_sel else scene.style.ink('muted')
+            sw_c = sw_out * 1.15 if is_sel else sw_fine
+            parts.append(
+                f'<rect x="{cx0:.2f}" y="{y:.2f}" width="{cw:.2f}" height="{h:.2f}" '
+                f'fill="{fill_c}" stroke="{stroke_c}" stroke-width="{sw_c:.2f}"/>'
+            )
+            if is_sel:
+                # Top accent bar inside selected candidate for grayscale redundancy
+                bar_h = max(1.6, h * 0.18)
+                parts.append(f'<rect x="{cx0:.2f}" y="{y:.2f}" width="{cw:.2f}" height="{bar_h:.2f}" fill="{sel_col}" stroke="none"/>')
+            if candidate_labels and idx < len(candidate_labels) and candidate_labels[idx]:
+                parts.append(
+                    f'<text x="{cx0 + cw * 0.5:.2f}" y="{y + h * 0.56 + fs_c * 0.30:.2f}" '
+                    f'font-family="{escape(scene.style.font_family)}" font-size="{fs_c:.2f}" '
+                    f'font-weight="{600 if is_sel else 400}" fill="{st}" text-anchor="middle">{escape(candidate_labels[idx])}</text>'
+                )
+                scene._text_records.append({'id': f'{id}:cand:{idx}', 'text': candidate_labels[idx], 'pt': max(6.5, font_pt - 0.4), 'weight': 600 if is_sel else 400})
+            cb = BBox(cx0, y, cw, h)
+            sub_anchors[f'cand:{idx}'] = Anchor(id, f'cand:{idx}', cb.center, 'bottom', cb.to_polygon(), semantic_ref)
+            if is_sel and 'selected' not in sub_anchors:
+                sub_anchors['selected'] = Anchor(id, 'selected', (cx0 + cw * 0.5, y + h), 'bottom', cb.to_polygon(), semantic_ref)
+
+    if label:
+        fs_l = scene.style.pt_to_units(font_pt)
+        parts.append(
+            f'<text x="{x + w * 0.5:.2f}" y="{y + h + fs_l * 1.15:.2f}" '
+            f'font-family="{escape(scene.style.font_family)}" font-size="{fs_l:.2f}" '
+            f'font-weight="500" fill="{st}" text-anchor="middle">{escape(label)}</text>'
+        )
+        scene._text_records.append({'id': f'{id}:label', 'text': label, 'pt': font_pt, 'weight': 500})
+
+    parts.append('</g>')
+    node = SceneNode(
+        id=id,
+        kind='ranked_selection',
+        bounds=BBox(x, y, w, h),
+        markup='\n'.join(parts),
+        layer=layer,
+        sub_anchors=sub_anchors,
+        semantic_ref=semantic_ref,
+    )
+    return scene.register_node(node)
+
+
+def add_timeline_bar(
+    scene: Scene,
+    id: str,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    *,
+    n_slots: int = 12,
+    active_range: tuple[int, int] = (4, 8),
+    focus_index: int = 6,
+    tick_labels: dict[int, str] | None = None,
+    title: str | None = None,
+    font_pt: float = 7.2,
+    semantic_ref: str | None = None,
+    layer: int = 15,
+) -> SceneNode:
+    """Narrow top temporal-scale strip: past/future pale gray, active span light blue, focused slot deep blue."""
+    n = max(3, int(n_slots))
+    a0, a1 = active_range
+    cw = w / n
+    st = scene.style.ink('primary')
+    sw_grid = scene.style.stroke('internal_grid')
+    past_fill = scene.style.ink('zone_neutral', fallback='grid')
+    active_fill = scene.style.role('data')['fill']
+    focus_fill = scene.style.role('data')['base']
+
+    sem = f' data-semantic-ref="{escape(semantic_ref)}"' if semantic_ref else ''
+    parts = [f'<g data-id="{escape(id)}" data-primitive="timeline_bar"{sem}>']
+    sub_anchors: dict[str, Anchor] = {}
+
+    for idx in range(n):
+        sx = x + idx * cw
+        if idx == focus_index:
+            fcol = focus_fill
+        elif a0 <= idx < a1:
+            fcol = active_fill
+        else:
+            fcol = past_fill
+        parts.append(f'<rect x="{sx:.2f}" y="{y:.2f}" width="{cw:.2f}" height="{h:.2f}" fill="{fcol}" stroke="none"/>')
+        if idx > 0:
+            parts.append(f'<line x1="{sx:.2f}" y1="{y:.2f}" x2="{sx:.2f}" y2="{y + h:.2f}" stroke="#FFFFFF" stroke-width="{sw_grid:.2f}"/>')
+        sb = BBox(sx, y, cw, h)
+        sub_anchors[f'slot:{idx}'] = Anchor(id, f'slot:{idx}', (sx + cw * 0.5, y + h), 'bottom', sb.to_polygon(), semantic_ref)
+
+    parts.append(
+        f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" '
+        f'fill="none" stroke="{scene.style.ink("muted")}" stroke-width="{sw_grid:.2f}"/>'
+    )
+    if 0 <= focus_index < n:
+        sub_anchors['focus'] = sub_anchors[f'slot:{focus_index}']
+    fs = scene.style.pt_to_units(font_pt)
+    if title:
+        parts.append(
+            f'<text x="{x - scene.mm(1.5):.2f}" y="{y + h * 0.5 + fs * 0.34:.2f}" '
+            f'font-family="{escape(scene.style.font_family)}" font-size="{fs:.2f}" '
+            f'font-weight="600" fill="{st}" text-anchor="end">{escape(title)}</text>'
+        )
+        scene._text_records.append({'id': f'{id}:title', 'text': title, 'pt': font_pt, 'weight': 600})
+    if tick_labels:
+        for idx, tlab in tick_labels.items():
+            if 0 <= idx < n:
+                tx = x + (idx + 0.5) * cw
+                parts.append(
+                    f'<text x="{tx:.2f}" y="{y - 2.0:.2f}" '
+                    f'font-family="{escape(scene.style.font_family)}" font-size="{fs:.2f}" '
+                    f'font-weight="400" fill="{scene.style.ink("secondary")}" text-anchor="middle">{escape(tlab)}</text>'
+                )
+                scene._text_records.append({'id': f'{id}:tick:{idx}', 'text': tlab, 'pt': font_pt, 'weight': 400})
+
+    parts.append('</g>')
+    node = SceneNode(
+        id=id,
+        kind='timeline_bar',
+        bounds=BBox(x, y, w, h),
+        markup='\n'.join(parts),
+        layer=layer,
+        sub_anchors=sub_anchors,
+        semantic_ref=semantic_ref,
+        obstacle=False,
+    )
+    return scene.register_node(node)
+
+
+def add_paired_timeseries(
+    scene: Scene,
+    id: str,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    *,
+    top_series: Sequence[float],
+    bottom_series: Sequence[float],
+    window_range: tuple[float, float] = (0.32, 0.62),
+    top_label: str = 'Input',
+    bottom_label: str = 'Output',
+    axis_label: str | None = 'Time',
+    window_color: str | None = None,
+    top_color: str | None = None,
+    bottom_color: str | None = None,
+    font_pt: float = 7.4,
+    semantic_ref: str | None = None,
+    layer: int = 20,
+) -> SceneNode:
+    """Shared-time-axis 1D sequence continuity: framed input window on top, color-matched result segment on bottom."""
+    if len(top_series) < 2 or len(bottom_series) < 2:
+        raise ValueError('add_paired_timeseries requires >= 2 samples per curve')
+    t0, t1 = max(0.0, min(1.0, window_range[0])), max(0.0, min(1.0, window_range[1]))
+    if t1 <= t0:
+        raise ValueError('window_range must satisfy t0 < t1')
+
+    st = scene.style.ink('primary')
+    sw_fine = scene.style.stroke('internal_grid')
+    sw_curve = scene.style.stroke('primary_flow')
+    win_col = window_color or scene.style.role('selection')['base']
+    win_tint = scene.style.role('selection')['fill']
+    c_top = top_color or scene.style.role('data')['base']
+    c_bot = bottom_color or scene.style.role('interaction')['dark']
+
+    gap_y = max(h * 0.16, scene.mm(2.5))
+    track_h = (h - gap_y) * 0.5
+    top_y = y
+    bot_y = y + track_h + gap_y
+
+    def _series_points(vals: Sequence[float], ty: float, th: float) -> list[Point]:
+        lo, hi = min(vals), max(vals)
+        span = max(1e-9, hi - lo)
+        pad = th * 0.14
+        usable = th - 2.0 * pad
+        pts: list[Point] = []
+        m = len(vals)
+        for i, v in enumerate(vals):
+            px = x + (i / (m - 1)) * w
+            py = ty + th - pad - ((float(v) - lo) / span) * usable
+            pts.append((px, py))
+        return pts
+
+    top_pts = _series_points(top_series, top_y, track_h)
+    bot_pts = _series_points(bottom_series, bot_y, track_h)
+    wx0, wx1 = x + t0 * w, x + t1 * w
+
+    sem = f' data-semantic-ref="{escape(semantic_ref)}"' if semantic_ref else ''
+    parts = [f'<g data-id="{escape(id)}" data-primitive="paired_timeseries" data-visual-purpose="phenomenon"{sem}>']
+
+    # Subtle vertical correspondence guides tying input window to bottom highlighted segment
+    parts.append(
+        f'<line x1="{wx0:.2f}" y1="{top_y + track_h:.2f}" x2="{wx0:.2f}" y2="{bot_y:.2f}" '
+        f'stroke="{win_col}" stroke-width="{sw_fine:.2f}" stroke-dasharray="2.0,1.8"/>'
+    )
+    parts.append(
+        f'<line x1="{wx1:.2f}" y1="{top_y + track_h:.2f}" x2="{wx1:.2f}" y2="{bot_y:.2f}" '
+        f'stroke="{win_col}" stroke-width="{sw_fine:.2f}" stroke-dasharray="2.0,1.8"/>'
+    )
+
+    # Top track: light baseline + curve + framed input window
+    parts.append(f'<line x1="{x:.2f}" y1="{top_y + track_h:.2f}" x2="{x + w:.2f}" y2="{top_y + track_h:.2f}" stroke="{scene.style.ink("grid")}" stroke-width="{sw_fine:.2f}"/>')
+    parts.append(f'<rect x="{wx0:.2f}" y="{top_y:.2f}" width="{wx1 - wx0:.2f}" height="{track_h:.2f}" fill="{win_tint}" stroke="{win_col}" stroke-width="{sw_fine * 1.4:.2f}"/>')
+    d_top = 'M ' + ' L '.join(f'{px:.2f},{py:.2f}' for px, py in top_pts)
+    parts.append(f'<path d="{d_top}" fill="none" stroke="{c_top}" stroke-width="{sw_curve:.2f}" stroke-linejoin="round"/>')
+
+    # Bottom track: shared time baseline + muted context curve + highlighted segment in matching window color
+    parts.append(f'<line x1="{x:.2f}" y1="{bot_y + track_h:.2f}" x2="{x + w:.2f}" y2="{bot_y + track_h:.2f}" stroke="{st}" stroke-width="{sw_fine:.2f}"/>')
+    parts.append(f'<rect x="{wx0:.2f}" y="{bot_y:.2f}" width="{wx1 - wx0:.2f}" height="{track_h:.2f}" fill="{win_tint}" stroke="none"/>')
+    d_bot = 'M ' + ' L '.join(f'{px:.2f},{py:.2f}' for px, py in bot_pts)
+    parts.append(f'<path d="{d_bot}" fill="none" stroke="{c_bot}" stroke-opacity="0.45" stroke-width="{sw_curve * 0.85:.2f}" stroke-linejoin="round"/>')
+    seg_pts = [pt for pt in bot_pts if wx0 - 1e-3 <= pt[0] <= wx1 + 1e-3]
+    if len(seg_pts) >= 2:
+        d_seg = 'M ' + ' L '.join(f'{px:.2f},{py:.2f}' for px, py in seg_pts)
+        parts.append(f'<path d="{d_seg}" fill="none" stroke="{win_col}" stroke-width="{sw_curve * 1.35:.2f}" stroke-linecap="round" stroke-linejoin="round"/>')
+
+    fs = scene.style.pt_to_units(font_pt)
+    if top_label:
+        parts.append(
+            f'<text x="{x:.2f}" y="{top_y - 2.0:.2f}" font-family="{escape(scene.style.font_family)}" '
+            f'font-size="{fs:.2f}" font-weight="500" fill="{st}" text-anchor="start">{escape(top_label)}</text>'
+        )
+        scene._text_records.append({'id': f'{id}:top_lbl', 'text': top_label, 'pt': font_pt, 'weight': 500})
+    if bottom_label:
+        parts.append(
+            f'<text x="{x:.2f}" y="{bot_y - 2.0:.2f}" font-family="{escape(scene.style.font_family)}" '
+            f'font-size="{fs:.2f}" font-weight="500" fill="{st}" text-anchor="start">{escape(bottom_label)}</text>'
+        )
+        scene._text_records.append({'id': f'{id}:bot_lbl', 'text': bottom_label, 'pt': font_pt, 'weight': 500})
+    if axis_label:
+        parts.append(
+            f'<text x="{x + w:.2f}" y="{bot_y + track_h + fs * 1.05:.2f}" font-family="{escape(scene.style.font_family)}" '
+            f'font-size="{fs * 0.92:.2f}" font-weight="400" fill="{scene.style.ink("secondary")}" text-anchor="end">{escape(axis_label)}</text>'
+        )
+        scene._text_records.append({'id': f'{id}:axis', 'text': axis_label, 'pt': font_pt * 0.92, 'weight': 400})
+
+    parts.append('</g>')
+    bounds = BBox(x, y, w, h)
+    poly = bounds.to_polygon()
+    sub_anchors = {
+        'window_top': Anchor(id, 'window_top', ((wx0 + wx1) * 0.5, top_y), 'top', poly, semantic_ref),
+        'window_right': Anchor(id, 'window_right', (wx1, top_y + track_h * 0.5), 'right', poly, semantic_ref),
+        'result_bottom': Anchor(id, 'result_bottom', ((wx0 + wx1) * 0.5, bot_y + track_h), 'bottom', poly, semantic_ref),
+        'result_right': Anchor(id, 'result_right', (wx1, bot_y + track_h * 0.5), 'right', poly, semantic_ref),
+    }
+    node = SceneNode(
+        id=id,
+        kind='paired_timeseries',
+        bounds=bounds,
+        markup='\n'.join(parts),
+        layer=layer,
+        sub_anchors=sub_anchors,
+        semantic_ref=semantic_ref,
+    )
+    return scene.register_node(node)
+
+
+def add_zoom_inset(
+    scene: Scene,
+    id: str,
+    source_box: BBox,
+    target_box: BBox,
+    *,
+    stroke_color: str | None = None,
+    dashed_leaders: bool = False,
+    semantic_ref: str | None = None,
+    layer: int = 24,
+) -> SceneNode:
+    """Fine source frame with crisp straight leader lines connecting directly to an enlarged detail frame."""
+    st = stroke_color or scene.style.ink('primary')
+    sw = scene.style.stroke('callout')
+    dash = ' stroke-dasharray="2.4,1.8"' if dashed_leaders else ''
+
+    # Pick natural straight-leader corner pair from relative position of target_box vs source_box
+    dx = target_box.center[0] - source_box.center[0]
+    dy = target_box.center[1] - source_box.center[1]
+    if abs(dx) >= abs(dy):
+        if dx >= 0:
+            p1, q1 = (source_box.x2, source_box.y), (target_box.x, target_box.y)
+            p2, q2 = (source_box.x2, source_box.y2), (target_box.x, target_box.y2)
+        else:
+            p1, q1 = (source_box.x, source_box.y), (target_box.x2, target_box.y)
+            p2, q2 = (source_box.x, source_box.y2), (target_box.x2, target_box.y2)
+    else:
+        if dy >= 0:
+            p1, q1 = (source_box.x, source_box.y2), (target_box.x, target_box.y)
+            p2, q2 = (source_box.x2, source_box.y2), (target_box.x2, target_box.y)
+        else:
+            p1, q1 = (source_box.x, source_box.y), (target_box.x, target_box.y2)
+            p2, q2 = (source_box.x2, source_box.y), (target_box.x2, target_box.y2)
+
+    sem = f' data-semantic-ref="{escape(semantic_ref)}"' if semantic_ref else ''
+    parts = [
+        f'<g data-id="{escape(id)}" data-primitive="zoom_inset" data-connection-role="callout"{sem}>',
+        f'<rect x="{source_box.x:.2f}" y="{source_box.y:.2f}" width="{source_box.w:.2f}" height="{source_box.h:.2f}" fill="none" stroke="{st}" stroke-width="{sw * 1.35:.2f}"/>',
+        f'<line data-primitive="zoom_inset" x1="{p1[0]:.2f}" y1="{p1[1]:.2f}" x2="{q1[0]:.2f}" y2="{q1[1]:.2f}" stroke="{st}" stroke-width="{sw:.2f}"{dash}/>',
+        f'<line data-primitive="zoom_inset" x1="{p2[0]:.2f}" y1="{p2[1]:.2f}" x2="{q2[0]:.2f}" y2="{q2[1]:.2f}" stroke="{st}" stroke-width="{sw:.2f}"{dash}/>',
+        f'<rect x="{target_box.x:.2f}" y="{target_box.y:.2f}" width="{target_box.w:.2f}" height="{target_box.h:.2f}" fill="none" stroke="{st}" stroke-width="{sw * 1.35:.2f}"/>',
+        '</g>',
+    ]
+    min_x = min(source_box.x, target_box.x)
+    min_y = min(source_box.y, target_box.y)
+    max_x = max(source_box.x2, target_box.x2)
+    max_y = max(source_box.y2, target_box.y2)
+    node = SceneNode(
+        id=id,
+        kind='zoom_inset',
+        bounds=BBox(min_x, min_y, max_x - min_x, max_y - min_y),
+        markup='\n'.join(parts),
+        layer=layer,
+        semantic_ref=semantic_ref,
+        obstacle=False,
+    )
+    return scene.register_node(node)
+
+
+def add_auxiliary_divider(
+    scene: Scene,
+    id: str,
+    x: float,
+    y0: float,
+    y1: float,
+    *,
+    header: str | None = None,
+    header_dx: float | None = None,
+    stroke_color: str | None = None,
+    font_pt: float | None = None,
+    semantic_ref: str | None = None,
+    layer: int = 12,
+) -> SceneNode:
+    """Fine gray dashed vertical divider separating the ~80% main process from a ~20% right-hand auxiliary zone."""
+    st = stroke_color or scene.style.ink('muted')
+    sw = scene.style.stroke('internal_grid')
+    dash = scene.style.line_pattern('auxiliary_divider') or '3.0,2.4'
+    sem = f' data-semantic-ref="{escape(semantic_ref)}"' if semantic_ref else ''
+    parts = [
+        f'<g data-id="{escape(id)}" data-primitive="auxiliary_divider"{sem}>',
+        f'<line data-grid-line="true" x1="{x:.2f}" y1="{y0:.2f}" x2="{x:.2f}" y2="{y1:.2f}" '
+        f'stroke="{st}" stroke-width="{sw:.2f}" stroke-dasharray="{dash}"/>',
+    ]
+    if header:
+        fs_h, w_h, pt_h = scene.style.font_role('subfigure_heading')
+        if font_pt is not None:
+            fs_h = scene.style.pt_to_units(font_pt)
+            pt_h = float(font_pt)
+        hx = x + (header_dx if header_dx is not None else scene.mm(2.8))
+        parts.append(
+            f'<text x="{hx:.2f}" y="{y0 + fs_h * 0.95:.2f}" font-family="{escape(scene.style.font_family)}" '
+            f'font-size="{fs_h:.2f}" font-weight="{w_h}" fill="{scene.style.ink("primary")}" text-anchor="start">{escape(header)}</text>'
+        )
+        scene._text_records.append({'id': f'{id}:header', 'text': header, 'pt': pt_h, 'weight': w_h})
+    parts.append('</g>')
+    node = SceneNode(
+        id=id,
+        kind='auxiliary_divider',
+        bounds=BBox(x - 1.0, y0, 2.0, max(1.0, y1 - y0)),
+        markup='\n'.join(parts),
+        layer=layer,
+        semantic_ref=semantic_ref,
+        obstacle=False,
+    )
+    return scene.register_node(node)

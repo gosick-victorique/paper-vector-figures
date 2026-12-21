@@ -45,11 +45,11 @@ fig.triplane(Iso(380, 100, 24), opacity=0.65)
 
 `voxel_volume` 按给定整数网格画外框与稀疏透明高亮，背景网格前后采用不同对比度；每个选中格子的三个朝向观察者的面按视深排序。它是固定轴测视角下的机制示意，不是物理体渲染。selected 必须在 shape 内且不重复。所有透明度保留为 SVG/PDF 的矢量透明度，不依赖模糊滤镜或位图阴影。
 
-所有尺寸采用画布坐标；`width_mm` 决定最终物理宽度。PDF 以相同缩放系数导出，保持文字为文字、几何为路径。生成器输出只覆盖指定输出文件，不修改用户论文。
+所有尺寸采用画布坐标；`width_mm` 决定最终物理宽度。PDF 以相同缩放系数导出，保持文字为文字、几何为路径。生成器输出只覆盖指定输出文件，不修改用户论文。若用户提供了既有绘图源码，必须保留原件不动，在副本上修改并运行，交付时附可复现的源码副本、素材清单与精确运行命令。
 
 ## 检查与预览
 
-`check_svg.py` 检查 XML、重复 ID、缺失的本地引用、外部链接、嵌入图像和脚本/foreignObject/filter 等。`--require-pure` 在存在 image 或 foreignObject 时失败。非纯矢量模式也会列出 image，便于交付说明。
+`check_svg.py` 检查 XML、重复 ID、缺失的本地引用、外部链接、嵌入图像、脚本/foreignObject/filter、AI 痕迹结构指标，以及不同语义连接角色在灰度下的明度与线型可分性（`craft.grayscale_ok`）。`--require-pure` 在存在 image 或 foreignObject 时失败；`--profile process_diagram` 适用于连续过程机理图；`--write-grayscale <out-gray.svg>` 可零依赖导出 Rec. 709 灰度检查图。非纯矢量模式也会列出 image，便于交付说明。
 
 该工具不检查科学正确性、文字碰撞、SVG 的所有 CSS/渲染行为，也不证明可编辑性。检查通过后仍须渲染查看。
 

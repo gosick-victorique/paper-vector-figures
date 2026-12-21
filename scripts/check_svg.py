@@ -79,6 +79,61 @@ def _is_nonwhite_pastel(fill_val: str | None) -> bool:
     return mx >= 0.86 and not (mx >= 0.985 and sat < 0.015)
 
 
+def _hex_luma(color_val: str | None) -> float | None:
+    """Return Rec. 709 sRGB grayscale luma in [0, 1] for a #RRGGBB or #RGB hex string."""
+    if not color_val:
+        return None
+    s = color_val.strip().upper()
+    m6 = re.match(r'^#([0-9A-F]{6})$', s)
+    if m6:
+        hx = m6.group(1)
+        r, g, b = int(hx[0:2], 16) / 255.0, int(hx[2:4], 16) / 255.0, int(hx[4:6], 16) / 255.0
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    m3 = re.match(r'^#([0-9A-F]{3})$', s)
+    if m3:
+        hx = m3.group(1)
+        r, g, b = int(hx[0] * 2, 16) / 255.0, int(hx[1] * 2, 16) / 255.0, int(hx[2] * 2, 16) / 255.0
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return None
+
+
+def _dash_signature(dash_val: str | None) -> str:
+    """Classify SVG stroke-dasharray into grayscale-separable line pattern buckets."""
+    if not dash_val or dash_val.strip().lower() in ('none', ''):
+        return 'solid'
+    nums = [float(x) for x in re.findall(r'\d*\.?\d+', dash_val)]
+    if not nums or nums[0] <= 0:
+        return 'solid'
+    on_len = nums[0]
+    off_len = nums[1] if len(nums) > 1 and nums[1] > 0 else on_len
+    if on_len <= off_len * 0.95:
+        return 'short_dot'
+    if on_len >= off_len * 1.60:
+        return 'long_dash'
+    return 'medium_dash'
+
+
+def write_grayscale_svg(src_path: Path, dst_path: Path) -> Path:
+    """Write a Rec. 709 grayscale preview copy of an SVG (zero external dependencies)."""
+    raw = src_path.read_text(encoding='utf-8')
+
+    def _to_gray(match: re.Match[str]) -> str:
+        hx = match.group(1)
+        r, g, b = int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16)
+        y = max(0, min(255, round(0.2126 * r + 0.7152 * g + 0.0722 * b)))
+        return f'#{y:02X}{y:02X}{y:02X}'
+
+    converted = re.sub(r'#([0-9A-Fa-f]{6})\b', _to_gray, raw)
+    converted = re.sub(
+        r'<image\b(?![^>]*filter\s*=)',
+        '<image style="filter:grayscale(100%)"',
+        converted,
+    )
+    dst_path.parent.mkdir(parents=True, exist_ok=True)
+    dst_path.write_text(converted, encoding='utf-8')
+    return dst_path
+
+
 def _rect_union_area(rects: list[tuple[float, float, float, float]]) -> float:
     if not rects:
         return 0.0
@@ -348,6 +403,7 @@ def inspect(
     dashed_orthogonal_wires: list[str] = []
     dogleg_wires: list[str] = []
     bound_connections = 0
+    connector_role_styles: dict[str, set[tuple[str, str, float]]] = {}
     unchecked_free_paths = 0
     hex_colors: set[str] = set()
     stroke_widths: set[float] = set()
@@ -537,6 +593,8 @@ def inspect(
             ]
             if len(direct_rects) == 1 and len(sub_labels) == 1 and gprim not in (
                 'patch_chip', 'patch_strip', 'scope_sleeve', 'teaser_contrast_panel', 'teaser_metric_strip',
+                'stacked_thumbnails', 'concat_vector', 'ranked_selection', 'timeline_bar', 'paired_timeseries',
+                'switch_gate', 'weighted_sum', 'zoom_inset', 'auxiliary_divider', 'junction_dot',
             ):
                 r0 = direct_rects[0]
                 rw, rh, rrx = _num(r0.get('width')), _num(r0.get('height')), _num(r0.get('rx'))
@@ -549,6 +607,8 @@ def inspect(
             has_img = any(local(ch.tag) in ('image', 'use') for ch in e.iter())
             if not has_img and gprim not in (
                 'patch_strip', 'annotated_matrix', 'chart', 'teaser_metric_strip', 'teaser_reversal_legend',
+                'concat_vector', 'ranked_selection', 'timeline_bar', 'paired_timeseries',
+                'stacked_thumbnails', 'weighted_sum', 'zoom_inset',
             ) and 3 <= len(all_g_rects) <= 9:
                 cell_rects = [
                     (_num(r.get('x')), _num(r.get('y')), _num(r.get('width')), _num(r.get('height')))
@@ -658,7 +718,7 @@ def inspect(
                     pid = e.get('data-id') or 'contour-polygon'
                     coarse_mask_polygon_ids.append(f'{pid}({turns}v)')
         elif tag == 'line':
-            if e.get('data-chart-role') == 'zero-axis' or e.get('data-grid-line') == 'true':
+            if e.get('data-chart-role') == 'zero-axis' or e.get('data-grid-line') == 'true' or e.get('data-primitive') == 'zoom_inset':
                 continue
             x1, y1 = _num(e.get('x1')), _num(e.get('y1'))
             x2, y2 = _num(e.get('x2')), _num(e.get('y2'))
@@ -679,6 +739,11 @@ def inspect(
                 all_connector_len += seg_len
                 if e.get('stroke-dasharray'):
                     dashed_connector_count += 1
+                if conn_role in ('flow', 'interaction', 'feedback', 'control', 'bypass'):
+                    sc = (e.get('stroke') or '').strip().upper()
+                    if _hex_luma(sc) is not None:
+                        sw_pt = round(_num(e.get('stroke-width'), 1.0) * units_to_pt, 2)
+                        connector_role_styles.setdefault(conn_role, set()).add((sc, _dash_signature(e.get('stroke-dasharray')), sw_pt))
             if has_marker or (is_teaser and is_conn):
                 connector_len += seg_len
         elif tag in ('path', 'polyline'):
@@ -741,6 +806,12 @@ def inspect(
                     else _path_stats('M ' + (e.get('points') or '').replace(',', ' '))
                 )
                 visible_connector_count += 1
+                if conn_role in ('flow', 'interaction', 'feedback', 'control', 'bypass'):
+                    sc = (e.get('stroke') or '').strip().upper()
+                    dash_src = e.get('stroke-dasharray') or (parent.get('stroke-dasharray') if parent is not None else None)
+                    if _hex_luma(sc) is not None:
+                        sw_pt = round(_num(e.get('stroke-width'), 1.0) * units_to_pt, 2)
+                        connector_role_styles.setdefault(conn_role, set()).add((sc, _dash_signature(dash_src), sw_pt))
                 if not is_bound and (has_marker or bends >= 1):
                     unchecked_free_paths += 1
                 if is_teaser or conn_role not in ('callout', 'annotation'):
@@ -1316,6 +1387,41 @@ def inspect(
     if raw_wire_ratio > max_wire_ratio:
         warnings.append(f'Diagnostic: high non-bypass wire-to-width ratio ({wire_ratio} > {max_wire_ratio})')
 
+    # Grayscale luminance + dash-pattern separability audit across semantic connector roles
+    grayscale_ambiguous_role_pairs: list[str] = []
+    grayscale_connector_roles: dict[str, list[dict]] = {}
+    for rname, combos in sorted(connector_role_styles.items()):
+        grayscale_connector_roles[rname] = [
+            {'color': col, 'luma': round(_hex_luma(col) or 0.0, 3), 'pattern': dsig, 'stroke_pt': sw_pt}
+            for col, dsig, sw_pt in sorted(combos)
+        ]
+    active_roles = sorted(connector_role_styles.keys())
+    for i_r in range(len(active_roles)):
+        for j_r in range(i_r + 1, len(active_roles)):
+            ra, rb = active_roles[i_r], active_roles[j_r]
+            pair_flagged = False
+            for col_a, dash_a, sw_a in connector_role_styles[ra]:
+                luma_a = _hex_luma(col_a)
+                if luma_a is None:
+                    continue
+                for col_b, dash_b, sw_b in connector_role_styles[rb]:
+                    luma_b = _hex_luma(col_b)
+                    if luma_b is None:
+                        continue
+                    if col_a != col_b and dash_a == dash_b and abs(sw_a - sw_b) < 0.20 and abs(luma_a - luma_b) < 0.12:
+                        grayscale_ambiguous_role_pairs.append(
+                            f'{ra}({col_a},Y={luma_a:.2f},{dash_a},{sw_a}pt) vs {rb}({col_b},Y={luma_b:.2f},{dash_b},{sw_b}pt)'
+                        )
+                        pair_flagged = True
+                        break
+                if pair_flagged:
+                    break
+    if grayscale_ambiguous_role_pairs:
+        warnings.append(
+            f'Grayscale role ambiguity ({len(grayscale_ambiguous_role_pairs)} pair(s)): '
+            f'{grayscale_ambiguous_role_pairs[0]} — separate connector roles by luminance (dY>=0.12), dash pattern, or stroke width'
+        )
+
     return dict(
         file=str(path),
         placement_width_mm=resolved_mm,
@@ -1340,6 +1446,9 @@ def inspect(
             small_texts=small_texts[:6],
             small_scripts=small_scripts[:6],
             small_math_glyphs=small_math_glyphs[:6],
+            grayscale_ok=len(grayscale_ambiguous_role_pairs) == 0,
+            grayscale_ambiguous_role_pairs=grayscale_ambiguous_role_pairs[:6],
+            grayscale_connector_roles=grayscale_connector_roles,
         ),
         ai_trace=dict(
             figure_role=figure_role,
@@ -1425,7 +1534,7 @@ if __name__ == '__main__':
         '--profile',
         type=str,
         default=None,
-        help='Policy profile (pure_visual_teaser | empirical_hybrid_teaser | scientific_teaser | pictorial_teaser | teaser | method_overview | pictorial_method_overview)',
+        help='Policy profile (pure_visual_teaser | empirical_hybrid_teaser | scientific_teaser | pictorial_teaser | teaser | method_overview | pictorial_method_overview | process_diagram)',
     )
     p.add_argument(
         '--role',
@@ -1435,6 +1544,7 @@ if __name__ == '__main__':
         help='Figure role when --profile is omitted (teaser defaults to pure_visual_teaser)',
     )
     p.add_argument('--instance', type=Path, default=None, help='Optional instance.json with evidence_ledger for metric verification')
+    p.add_argument('--write-grayscale', type=Path, default=None, help='Optional output path to write a Rec. 709 grayscale preview SVG')
     args = p.parse_args()
     try:
         result = inspect(
@@ -1445,6 +1555,9 @@ if __name__ == '__main__':
             role=args.role,
             instance_path=args.instance,
         )
+        if args.write_grayscale is not None:
+            out_gray = write_grayscale_svg(args.svg, args.write_grayscale)
+            result['grayscale_preview_svg'] = str(out_gray)
     except (OSError, ET.ParseError, ValueError, FileNotFoundError) as exc:
         result = {'errors': [str(exc)]}
     print(json.dumps(result, ensure_ascii=False, indent=2))

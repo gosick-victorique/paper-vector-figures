@@ -1,11 +1,47 @@
-"""Publication design tokens and physical unit conversions (mm / pt -> SVG units)."""
+"""Publication design tokens, preset resolution, and physical unit conversions (mm / pt -> SVG units)."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_STYLE_PATH = REPO_ROOT / 'references' / 'styles' / 'paper-default.json'
+STYLES_DIR = REPO_ROOT / 'references' / 'styles'
+DEFAULT_STYLE_PATH = STYLES_DIR / 'paper-default.json'
+
+
+def list_style_presets() -> list[str]:
+    """Return available named style presets in references/styles (excluding policy files)."""
+    presets: list[str] = []
+    if not STYLES_DIR.exists():
+        return presets
+    for p in sorted(STYLES_DIR.glob('*.json')):
+        try:
+            data = json.loads(p.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and 'palette' in data and 'strokes_pt' in data:
+            presets.append(p.stem)
+    return presets
+
+
+def resolve_style_path(style: str | Path | None = None) -> Path:
+    """Resolve a preset name ('paper-default', 'journal-okabe-ito') or explicit JSON path."""
+    if style is None:
+        return DEFAULT_STYLE_PATH
+    cand = Path(style)
+    if cand.exists():
+        return cand
+    name = str(style).strip()
+    if name.endswith('.json'):
+        in_dir = STYLES_DIR / name
+    else:
+        in_dir = STYLES_DIR / f'{name}.json'
+    if in_dir.exists():
+        return in_dir
+    raise FileNotFoundError(
+        f'Unknown style preset or path {style!r}; available presets: {list_style_presets()}'
+    )
 
 
 def lerp_hex(c1: str, c2: str, t: float) -> str:
@@ -20,7 +56,7 @@ def lerp_hex(c1: str, c2: str, t: float) -> str:
 
 
 def relative_luminance(hex_color: str) -> float:
-    """Return perceptual relative luminance in [0, 1] for #RRGGBB."""
+    """Return perceptual relative luminance (Rec. 709 sRGB luma) in [0, 1] for #RRGGBB."""
     c = hex_color.lstrip('#')
     if len(c) != 6:
         return 1.0
@@ -36,14 +72,25 @@ def auto_contrast_ink(bg_hex: str, dark: str = '#1E293B', light: str = '#FFFFFF'
 class PaperStyle:
     """Physical publication tokens bound to a target insertion width and SVG viewBox."""
 
-    def __init__(self, width_mm: float = 177.0, canvas_width: float = 960.0, style_path: Path | None = None):
+    def __init__(
+        self,
+        width_mm: float = 177.0,
+        canvas_width: float = 960.0,
+        style_path: Path | str | None = None,
+        preset: str | None = None,
+    ):
         if width_mm <= 0 or canvas_width <= 0:
             raise ValueError('width_mm and canvas_width must be positive')
         self.width_mm = float(width_mm)
         self.canvas_width = float(canvas_width)
         self.units_per_mm = self.canvas_width / self.width_mm
-        self.path = style_path or DEFAULT_STYLE_PATH
+        chosen = style_path if style_path is not None else preset
+        self.path = resolve_style_path(chosen)
         self.data = json.loads(self.path.read_text(encoding='utf-8'))
+
+    @property
+    def name(self) -> str:
+        return str(self.data.get('name', self.path.stem))
 
     def mm_to_units(self, mm: float) -> float:
         return float(mm) * self.units_per_mm
@@ -56,7 +103,8 @@ class PaperStyle:
 
     @property
     def font_family(self) -> str:
-        return self.data['typography']['font_family_sans']
+        typo = self.data['typography']
+        return str(typo.get('font_family') or typo['font_family_sans'])
 
     def font_role(self, role: str) -> tuple[float, int, float]:
         """Return (font_size_units, font_weight, font_pt) for a named typography role."""
@@ -70,8 +118,45 @@ class PaperStyle:
         pt = float(self.data['strokes_pt'][role])
         return self.pt_to_units(pt)
 
-    def ink(self, key: str = 'primary') -> str:
-        return self.data['palette']['ink'][key]
+    def arrow_spec(self) -> dict[str, Any]:
+        """Return arrowhead geometry specification in SVG units."""
+        raw = self.data.get('arrow') or {}
+        style = str(raw.get('style', 'spearhead'))
+        spec: dict[str, Any] = {'style': style}
+        if 'length_pt' in raw:
+            spec['length_units'] = self.pt_to_units(float(raw['length_pt']))
+        if 'width_pt' in raw:
+            spec['width_units'] = self.pt_to_units(float(raw['width_pt']))
+        return spec
+
+    def line_pattern(self, role: str) -> str | None:
+        """Return SVG stroke-dasharray string scaled to viewBox units for a connection role, or None if solid."""
+        patterns = self.data.get('line_patterns_pt')
+        if not isinstance(patterns, dict) or role not in patterns:
+            return None
+        spec = patterns[role]
+        if not spec:
+            return None
+        return ','.join(f'{self.pt_to_units(float(v)):.2f}' for v in spec)
+
+    def ink(self, key: str = 'primary', fallback: str | None = None) -> str:
+        inks = self.data['palette']['ink']
+        if key in inks:
+            return inks[key]
+        if fallback is not None and fallback in inks:
+            return inks[fallback]
+        return inks['primary']
 
     def role(self, name: str) -> dict[str, str]:
-        return self.data['palette']['roles'][name]
+        roles = self.data['palette']['roles']
+        if name in roles:
+            return roles[name]
+        aliases = {
+            'interaction': 'trace',
+            'selection': 'controller',
+            'feedback': 'auxiliary',
+            'control': 'controller',
+        }
+        if name in aliases and aliases[name] in roles:
+            return roles[aliases[name]]
+        raise KeyError(f'Unknown color role {name!r} in style {self.name!r}')

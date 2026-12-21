@@ -26,6 +26,20 @@ Modules are not uniform text boxes; their outer contour signals what they *do* t
 - **Operating Scope (Global vs. Local):** Continuous vs. segmented translucent sleeves wrapping the actual data tokens (*VGGT* CVPR'25 Best Paper Fig. 2: one tall soft-blue sleeve for `Global Attention` vs. three segmented amber sleeves for `Frame Attention`).
 - **Restraint rule:** Reserve non-rectangular silhouettes for operations whose dimensionality or scope change matters; keep ordinary layers as clean borderless bars (*REPA* Fig. 1, *DUSt3R* Fig. 2).
 
+#### Visual Verb Vocabulary (Consistent Shape-to-Operation Mapping)
+Keep one consistent graphic idiom per semantic operation across the whole figure; let only the core innovation expose internal execution while secondary operations stay compact:
+
+| Operation / Verb | Canonical Visual Form | `figurekit` Primitive |
+|---|---|---|
+| Multiple samples / long sequence | 2–3 slightly offset equal-ratio thumbnails; long sequences keep head + `…` + tail | `add_stacked_thumbnails(mode='stack' \| 'sequence')` |
+| Encode / compress vs. decode / expand | Wide-to-narrow pale trapezoid into compact feature strip; mirror for decoding | `add_tapered_block` |
+| Conditional control / gating | Inline switch contact along the path with dotted control signal entering from the side | `add_switch_gate` |
+| Weighted sum vs. concatenation | **Weighted sum**: short source vectors → weight dots → `Σ` ring. **Concat**: color-coded segments joined end-to-end into one contiguous strip (must be unmistakable at a glance) | `add_weighted_sum` vs. `add_concat_vector` |
+| Ranking vs. candidate selection | **Ranking**: monotonically varying short bars. **Filtering**: row of candidates with only selected item(s) highlighted in accent gold/orange | `add_ranked_selection(mode='ranked_bars' \| 'candidate_row')` |
+| Local extraction / magnification | Fine frame on the source location with straight fine leaders directly to the enlarged detail | `add_zoom_inset` / `add_callout_frustum` |
+| 1D signal / time-series continuity | Upper and lower curves sharing one time axis: framed input window on top, color-matched result segment on bottom | `add_paired_timeseries` |
+| Temporal scope / step context | Optional narrow top strip: past/future pale gray, active window sky blue, focused step deep blue (omit when timeless) | `add_timeline_bar` |
+
 ### 2. Open White-Paper Hierarchy (Eliminate Invisible Bento & UI Pills)
 Across *VGGT*, *ToMe*, *PyramidDrop*, *SAM 2*, and *SparseVLM Fig. 1*, **pure white paper (`#FFFFFF`, `75%–88%` of canvas) provides the primary spatial grouping through proximity, shared baselines, and whitespace**:
 - **Open paper over background zone cards:** Do NOT wrap subfigures or explanatory zoom regions inside large pale pastel rectangles (`zone-b`, `zone-c`)—those create *Invisible Bento* widget cards. Color surfaces must perform a real scientific job (e.g., a tight `ScopeSleeve` showing which tokens share an attention block, or an encoder trapezoid).
@@ -41,6 +55,12 @@ Top-venue figures rarely look like EDA schematics because they reserve long rout
 5. **Grouping brackets (`{` / `}`) & `1.5–3.5 mm` gutter micro-arrows (`→`):** Aggregate multi-branch fan-in/fan-out with one clean bracket (*pi0*, *SparseVLM*) and connect adjacent stages with short, straight muted-slate arrows (`#596573`).
 6. **Explicit bus / closed port (last resort):** Only use a dedicated rail or port when an essential off-backbone record or memory feedback genuinely crosses non-adjacent stages.
 
+#### Explicit Routing Craft (When Wires Are Earned)
+When a figure genuinely needs explicit wires (shared-input branching, bidirectional exchange, or training/update loops), keep routing visually legible in both color and grayscale:
+- **Prefer right-angle bends** (`scene.connect_orthogonal`) over arbitrary diagonal tangles; keep forward and return lines parallel and cleanly offset.
+- **Shared inputs drawn once:** Branch from a **solid junction dot** (`scene.add_junction_dot` or `junction_start=True`); leave non-connecting wire crossings strictly **dot-free**.
+- **Outer-perimeter feedback & grayscale redundancy:** Route training/update loops along the outer perimeter in long-dashed strokes (`feedback`), keep conditional control signals in short-dotted strokes (`control`), and terminate every arrowhead tip cleanly at the target boundary.
+
 ### 4. Quantity as Physical Geometry & Embedded Micro-Evidence
 Never let five equal-sized boxes represent a shrinking or growing quantity ([board-a-quantity-and-scope.png](original-anchors/boards/board-a-quantity-and-scope.png)):
 - **Physical sequence contraction:** When token count drops (`16 → 14 → 11 → 7` or `2144 → 160`), keep per-token pitch constant so the packed token column or composition bar **physically steps down in height/width** (*PyramidDrop* Fig. 2, *VisionZip* Fig. 3, *FastV* Fig. 5). Separate fixed spatial-address views (`4×4` image grid showing *where*) from packed compute sequences (showing *how many*).
@@ -52,7 +72,7 @@ Research objects should look like recognizable domain media across transformatio
 - **Natural photographic crops over clip-art cartoons:** Use a real natural image (with documented license/provenance) for vision inputs at legible physical size (`20–28 mm`), overlaid with crisp white hairline patch grids (*VGGT* Fig. 2). Disclose clearly in the caption whenever an `observed` photo provides spatial coordinates for a deterministic `computed_example` micro-trace rather than a live model forward pass.
 - **Frosted-white translucent masks for pruning/masking:** Cover removed patches with a `75%–82%` translucent white veil while keeping surviving patches in vivid natural color (*SparseVLM* Fig. 1, *PyramidDrop* Fig. 2). Never use Gaussian blur or opaque black holes that destroy spatial context.
 
-### 6. Intentional Spatial Rhythm (Eight Compositional Archetypes)
+### 6. Intentional Spatial Rhythm (Nine Compositional Archetypes)
 Do not force every paper into either a 3-column grid or a mandatory "top spine + giant bottom-left frustum". Select one primary archetype (and optionally one local secondary move):
 
 | Archetype | Exemplar Anchors | Core Spatial Structure | Best For |
@@ -65,3 +85,4 @@ Do not force every paper into either a 3-column grid or a mandatory "top spine +
 | **A6. Recurrent Layered Spine** | *SAM 2* Fig. 3, *REPA* Fig. 1, *1000-Layer RL* | Calm stacked backbone or receding temporal echoes with one highlighted intervention loop/branch | Video memory, iterative refinement, deep residual scaling |
 | **A7. Mechanism + Aligned Evidence** | *PyramidDrop* Fig. 2, *FastV* Fig. 5 | Compact mechanism paired directly beside data-driven quantitative bars or attention maps | Empirical motivation + method overview hybrids |
 | **A8. Shared-Frame Spatial Correspondence** | *DUSt3R* Fig. 2, *MegaSaM* Fig. 9, *Shape Space Spectra* | Multiple views, frustums, or meshes registered into a shared geometric coordinate frame | 3D vision, SLAM, graphics, physical simulation |
+| **A9. Continuous Process Spine + Auxiliary Rail** | Cross-disciplinary Nature / IEEE process diagrams | Left `~80%` continuous horizontal input→transform→output spine (parallel branches stacked and column-aligned; optional narrow top timeline `add_timeline_bar`); right `~20%` separated by a fine gray dashed divider (`add_auxiliary_divider`) for training, evaluation, or detail modules horizontally aligned with corresponding steps (omit rail when absent) | End-to-end engineering pipelines, control/signal systems, sensing-to-decision workflows |

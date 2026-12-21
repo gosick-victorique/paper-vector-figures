@@ -1,0 +1,158 @@
+{
+  "name": "journal-okabe-ito",
+  "version": "0.28.0",
+  "description": "Colorblind-safe Okabe-Ito semantic tokens for cross-disciplinary Nature/IEEE-style continuous process and mechanism figures: 183 mm default double-column width, Times/STIX serif typography, 0.85/0.42 pt stroke tiers, solid 4.7x4.1 pt triangle arrowheads, and grayscale-separable line patterns.",
+  "physical_defaults": {
+    "single_column_mm": 89.0,
+    "double_column_mm": 183.0,
+    "default_process_height_mm": 116.0,
+    "pt_per_mm": 2.8346456693
+  },
+  "typography": {
+    "font_family": "'Times New Roman', Times, 'STIX Two Text', Georgia, serif",
+    "font_family_sans": "'Times New Roman', Times, 'STIX Two Text', Georgia, serif",
+    "font_family_math": "'STIX Two Math', 'STIXGeneral', 'Times New Roman', serif",
+    "roles": {
+      "subfigure_heading": { "pt": 10.0, "weight": 700 },
+      "module_label": { "pt": 8.2, "weight": 500 },
+      "math_primary": { "pt": 9.5, "weight": 400 },
+      "math_compact": { "pt": 8.0, "weight": 400 },
+      "secondary_label": { "pt": 7.6, "weight": 400 },
+      "trace_index": { "pt": 7.5, "weight": 600 }
+    },
+    "hard_limits": {
+      "min_label_pt": 6.5,
+      "min_script_pt": 5.8,
+      "max_bold700_ratio": 0.30
+    }
+  },
+  "strokes_pt": {
+    "internal_grid": 0.42,
+    "surface_border": 0.50,
+    "callout": 0.42,
+    "object_outline": 0.75,
+    "local_arrow": 0.85,
+    "primary_flow": 0.85,
+    "shared_grid_edges_once": true
+  },
+  "arrow": {
+    "style": "solid_triangle",
+    "length_pt": 4.7,
+    "width_pt": 4.1
+  },
+  "line_patterns_pt": {
+    "flow": null,
+    "interaction": null,
+    "feedback": [5.0, 2.5],
+    "control": [1.4, 1.8],
+    "bypass": [4.2, 2.4],
+    "callout": [2.4, 1.8],
+    "auxiliary_divider": [3.0, 2.4]
+  },
+  "palette": {
+    "canvas": "#FFFFFF",
+    "ink": {
+      "primary": "#121820",
+      "secondary": "#334155",
+      "muted": "#64748B",
+      "arrow": "#121820",
+      "flow": "#121820",
+      "grid": "#CBD5E1",
+      "zone_cool": "#F0F5F9",
+      "zone_warm": "#FFF9EC",
+      "zone_neutral": "#F5F7F9",
+      "zone_interaction": "#E3F4EE"
+    },
+    "surfaces": {
+      "soft_blue": "#F0F5F9",
+      "soft_mint": "#E3F4EE",
+      "soft_amber": "#FFF9EC",
+      "soft_lavender": "#F1EFF8",
+      "soft_slate": "#F5F7F9",
+      "dark_pill": "#121820"
+    },
+    "colormaps": {
+      "signed_cosine": {
+        "neg": "#A34C12",
+        "zero": "#F5F7F9",
+        "pos": "#0072B2"
+      }
+    },
+    "roles": {
+      "data": {
+        "purpose": "Primary processing backbone (#0072B2) and intermediate features (#56B4E9)",
+        "base": "#0072B2",
+        "token": "#56B4E9",
+        "fill": "#E6F2FA",
+        "mid": "#56B4E9",
+        "dark": "#08476A",
+        "ghost": "#F0F5F9"
+      },
+      "trace": {
+        "purpose": "Interaction and information exchange (#009E73) with deep teal arrows/borders (#006853)",
+        "base": "#009E73",
+        "token": "#009E73",
+        "fill": "#E3F4EE",
+        "surface": "#E3F4EE",
+        "mid": "#4DC4A3",
+        "dark": "#006853",
+        "ghost": "#F0FAF6"
+      },
+      "interaction": {
+        "purpose": "Interaction and information exchange (#009E73) with deep teal arrows/borders (#006853)",
+        "base": "#009E73",
+        "token": "#009E73",
+        "fill": "#E3F4EE",
+        "surface": "#E3F4EE",
+        "mid": "#4DC4A3",
+        "dark": "#006853",
+        "ghost": "#F0FAF6"
+      },
+      "controller": {
+        "purpose": "Selected items and highlighted outputs (#E69F00) on warm local tint (#FFF9EC)",
+        "base": "#E69F00",
+        "token": "#E69F00",
+        "fill": "#FFF9EC",
+        "mid": "#F0BA45",
+        "dark": "#A34C12",
+        "ghost": "#FFFCF5"
+      },
+      "selection": {
+        "purpose": "Selected items and highlighted outputs (#E69F00) on warm local tint (#FFF9EC)",
+        "base": "#E69F00",
+        "token": "#E69F00",
+        "fill": "#FFF9EC",
+        "mid": "#F0BA45",
+        "dark": "#A34C12",
+        "ghost": "#FFFCF5"
+      },
+      "auxiliary": {
+        "purpose": "Training or parameter-update feedback loops (#A34C12 long-dashed)",
+        "base": "#A34C12",
+        "token": "#C96A2B",
+        "fill": "#FBF1EA",
+        "mid": "#D98E5C",
+        "dark": "#6E310A",
+        "ghost": "#FDF8F4"
+      },
+      "feedback": {
+        "purpose": "Training or parameter-update feedback loops (#A34C12 long-dashed)",
+        "base": "#A34C12",
+        "token": "#C96A2B",
+        "fill": "#FBF1EA",
+        "mid": "#D98E5C",
+        "dark": "#6E310A",
+        "ghost": "#FDF8F4"
+      },
+      "control": {
+        "purpose": "Conditional control and gating signals (#08476A short-dotted)",
+        "base": "#08476A",
+        "token": "#0072B2",
+        "fill": "#E8F0F6",
+        "mid": "#3D7396",
+        "dark": "#052E46",
+        "ghost": "#F0F5F9"
+      }
+    }
+  }
+}

@@ -24,7 +24,7 @@ For each selected component, briefly record `paper object and role / inputs, out
 ## C1 Images, samples, and state comparisons
 
 - **Verify:** Whether original and processed views show the same sample; whether images come from the paper, data, actual computation, or illustrative material; whether the depicted method actually produced the difference.
-- **Compare:** Front-facing matched crops with a shared enlarged detail; an image plane paired with corresponding mask/feature planes; real examples next to a schematic subject. Usually keep image content front-facing, tilting a support plane only when it clarifies correspondence.
+- **Compare:** Front-facing matched crops with a shared enlarged detail (`add_zoom_inset`); an image plane paired with corresponding mask/feature planes; real examples next to a schematic subject; for multi-sample collections use 2–3 slightly offset equal-ratio thumbnails (`add_stacked_thumbnails`) or head+`…`+tail for long sequences; for 1D signals/sequences pair upper input and lower output curves on a shared time axis (`add_paired_timeseries`) with a framed input window matching the highlighted output segment. For physical apparatus/devices, keep natural colors on white/transparent ground at flow endpoints (`7%–9%` figure width per device) or draw crisp recognizable vector silhouettes when no photo is supplied—never leave placeholder boxes. Usually keep image content front-facing, tilting a support plane only when it clarifies correspondence.
 - **Retain:** Identity, conditions, and matching local positions. Imperceptible perturbations may have a separate amplified view, but that view must not be presented as the actual output.
 - **Avoid:** Using different people to imply changed identity, presenting invented heatmaps as model responses, or connecting a contextual photo to an uncomputed feature output. See [materials](material-and-representation.md).
 - **Local prompt:** "Juxtapose [two states of the same sample] with matched crops and scale. Expand the difference at [the same position], identifying the views as [actual results / explanatory schematics]."
@@ -56,7 +56,7 @@ For each selected component, briefly record `paper object and role / inputs, out
 ## C5 Masks, filtering, and local interventions
 
 - **Verify:** How the mask is generated, its scope, whether it is fixed, what happens to selected/unselected items, and whether it represents input access, loss support, or update scope.
-- **Compare:** A translucent mask on the same object; raised selected cells with a nearby change; a cutaway exposing an internal selection. Depth can separate selection and content layers without hiding boundaries.
+- **Compare:** A translucent mask on the same object; raised selected cells with a nearby change; a cutaway exposing an internal selection; for conditional path gating use an inline switch contact with a side-entering dotted control signal (`add_switch_gate`); for ranking use monotonically varying short bars and for candidate filtering highlight only the selected item(s) in a candidate row (`add_ranked_selection`). Depth can separate selection and content layers without hiding boundaries.
 - **Retain:** The same selection before and after, a clear selected/unselected distinction, and a concise generation rule when it is central.
 - **Avoid:** An arbitrary rectangle presented as edge detection, changes outside the mask, or extending one operation's mask to every loss.
 - **Local prompt:** "Reveal [selection] on [object] according to [criterion], showing [operation] only there. Preserve correspondence in unselected regions and use the same local area to connect before/after states."
@@ -64,7 +64,7 @@ For each selected component, briefly record `paper object and role / inputs, out
 ## C6 Fusion, concatenation, and routing
 
 - **Verify:** Sum, weighted sum, concatenation, attention aggregation, or single-route selection; the concatenation axis and source of weights/routing decisions.
-- **Compare:** Concatenation along the actual axis with source boundaries retained; source facets converging on one aggregate; selected paths exposed in a layered network. Output structure should reveal the operation, rather than multiple arrows pointing to a box labeled "Fusion."
+- **Compare:** Make weighted sum and concatenation visually unmistakable at a glance: draw **concatenation** as distinct source color segments joined end-to-end into one contiguous strip (`add_concat_vector`) and **weighted sum** as short source vectors passing through explicit weight nodes into a single `Σ` ring (`add_weighted_sum`); expose selected paths cleanly in a layered network. Output structure should reveal the operation, rather than multiple arrows pointing to a box labeled "Fusion."
 - **Retain:** Source identities, operation type, and output shape/composition changes. If needed, put weight readouts on a front-facing strip; spatial distance should not encode weight.
 - **Avoid:** Drawing concatenation as addition, channel concatenation as more tokens, highlighting all paths while claiming single-route selection, or omitting the source of weights.
 - **Local prompt:** "Keep [source identities] traceable inside [combined output]. Expose the operation through [concatenation boundaries / weighted aggregation / selected paths], keeping ordinary links near the merge site."
@@ -104,7 +104,7 @@ For each selected component, briefly record `paper object and role / inputs, out
 ## C11 Gradients, perturbations, and iterative updates
 
 - **Verify:** Whether inputs, parameters, or states are optimized; how objectives combine; gradients versus forward outputs; and the actual order of constraints, smoothing, projection, and update.
-- **Compare:** A local increment and next state beside the current state; one step within an allowed region; objectives connected briefly to one shared perturbation. Expand multi-step trajectories only when the paper studies them.
+- **Compare:** A local increment and next state beside the current state; one step within an allowed region; objectives connected briefly to one shared perturbation; for end-to-end training/update loops, route long-dashed feedback cleanly along the **outer perimeter** (`connect_orthogonal(..., role='feedback', via_y=...)`) or align training/evaluation modules in a `~20%` right-hand auxiliary column separated by a fine gray dashed divider (`add_auxiliary_divider`). Expand multi-step trajectories only when the paper studies them.
 - **Retain:** The updated object, major constraints, and necessary operation order. Mark repetition when depicting one typical step; initialization is not recurrence.
 - **Avoid:** A whole-figure loop without a visible write target, objectives attached to unrelated variables, frozen-parameter symbols blocking valid input gradients, or a lone plus sign standing in for complete optimization.
 - **Local prompt:** "Near [updated object], show [current state → essential processing → next state], retaining [actual constraints]. Bring objectives into the true update interface through short links; indicate repetition locally."

@@ -32,6 +32,9 @@
     "primary_flow": 1.15,
     "shared_grid_edges_once": true
   },
+  "arrow": {
+    "style": "spearhead"
+  },
   "palette": {
     "canvas": "#FFFFFF",
     "ink": {

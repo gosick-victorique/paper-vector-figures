@@ -1,5 +1,5 @@
 """Paper-first programmable scene graph, micro-trace contract, and semantic components."""
-from .styles import PaperStyle, auto_contrast_ink, lerp_hex
+from .styles import PaperStyle, auto_contrast_ink, lerp_hex, list_style_presets, relative_luminance, resolve_style_path
 from .instance import load_instance, validate_instance
 from .geometry import Anchor, BBox
 from .scene import RelationBinding, Scene, SceneNode
@@ -20,7 +20,10 @@ __all__ = [
     'auto_contrast_ink',
     'components',
     'lerp_hex',
+    'list_style_presets',
     'load_instance',
     'mpl_bridge',
+    'relative_luminance',
+    'resolve_style_path',
     'validate_instance',
 ]

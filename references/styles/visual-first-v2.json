@@ -1,8 +1,8 @@
 {
   "measurement_version": "visual-first-v2.1",
-  "policy_version": "0.27.0",
+  "policy_version": "0.28.0",
   "default_teaser_profile": "pure_visual_teaser",
-  "description": "Deterministic structural AI-trace, formula-minimalism, zero-chart narrative Page-1 Teaser, T26 richness, and T27 anti-image-pile visual transformation policy profiles shared across check_svg.py and Figure Studio.",
+  "description": "Deterministic structural AI-trace, formula-minimalism, zero-chart narrative Page-1 Teaser, T26 richness, T27 anti-image-pile, and process-diagram grayscale policy profiles shared across check_svg.py and Figure Studio.",
   "profiles": {
     "method_overview": {
       "figure_role": "method_overview",
@@ -61,6 +61,36 @@
       "warn_visible_char_proxy": 110,
       "max_visible_char_proxy": 120,
       "strict_errors": true
+    },
+    "process_diagram": {
+      "figure_role": "method_overview",
+      "policy_revision": "0.28.0",
+      "warn_math_fragments": 8,
+      "max_math_fragments": 16,
+      "warn_math_glyphs": 30,
+      "max_math_glyphs": 60,
+      "warn_formula_expressions": 2,
+      "max_formula_expressions": 4,
+      "warn_equation_operators": 4,
+      "max_equation_operators": 8,
+      "warn_script_structures": 8,
+      "max_script_structures": 16,
+      "warn_pill_badges": 1,
+      "max_pill_badges": 3,
+      "warn_pastel_zone_cards": 2,
+      "max_pastel_zone_cards": 3,
+      "warn_pastel_zone_area_ratio": 0.30,
+      "max_pastel_zone_area_ratio": 0.45,
+      "warn_dashed_connectors": 6,
+      "max_dashed_connectors": 12,
+      "warn_dashed_orthogonal_wires": 4,
+      "max_dashed_orthogonal_wires": 8,
+      "warn_all_wire_ratio": 1.80,
+      "max_all_wire_ratio": 2.40,
+      "warn_cloned_barcode_strips": 0,
+      "max_cloned_barcode_strips": 2,
+      "check_grayscale_roles": true,
+      "strict_errors": false
     },
     "teaser": {
       "figure_role": "teaser",

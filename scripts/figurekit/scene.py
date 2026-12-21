@@ -20,6 +20,7 @@ from .visibility import OccluderSurface, measure_occlusion
 
 ALLOWED_CONNECTION_ROLES = {
     'flow',
+    'interaction',
     'control',
     'bypass',
     'correspondence',
@@ -116,6 +117,8 @@ class ConnectionRecord:
     width: float
     dashed: str | None = None
     arrow: bool = True
+    arrow_style: str | None = None
+    junction_start: bool = False
     semantic_ref: str | None = None
     layer: int = 30
     allow_traverse: set[str] = field(default_factory=set)
@@ -130,7 +133,8 @@ class Scene:
         height_mm: float = 74.0,
         canvas_width: float = 960.0,
         title: str = 'Research Figure',
-        style_path: Path | None = None,
+        style_path: Path | str | None = None,
+        preset: str | None = None,
     ):
         if width_mm <= 0 or height_mm <= 0 or canvas_width <= 0:
             raise ValueError('Physical dimensions and canvas_width must be positive')
@@ -139,7 +143,12 @@ class Scene:
         self.canvas_width = float(canvas_width)
         self.canvas_height = round(self.canvas_width * (self.height_mm / self.width_mm), 2)
         self.title = title
-        self.style = PaperStyle(width_mm=self.width_mm, canvas_width=self.canvas_width, style_path=style_path)
+        self.style = PaperStyle(
+            width_mm=self.width_mm,
+            canvas_width=self.canvas_width,
+            style_path=style_path,
+            preset=preset,
+        )
         self.math = MathBridge(width_mm=self.width_mm, canvas_width=self.canvas_width)
         self.defs: list[str] = []
         self.nodes: dict[str, SceneNode] = {}
@@ -340,6 +349,37 @@ class Scene:
         )
         return self.register_node(node)
 
+    def add_junction_dot(
+        self,
+        id: str,
+        cx: float,
+        cy: float,
+        radius_pt: float = 1.65,
+        color: str | None = None,
+        semantic_ref: str | None = None,
+        layer: int = 32,
+    ) -> SceneNode:
+        """Place a solid branch-junction dot for shared-input forks (non-connecting crossings stay dot-free)."""
+        r = max(1.4, self.style.pt_to_units(radius_pt))
+        fill = color or self.style.ink('flow', fallback='primary')
+        sem = f' data-semantic-ref="{escape(semantic_ref)}"' if semantic_ref else ''
+        markup = (
+            f'<g data-id="{escape(id)}" data-primitive="junction_dot"{sem}>'
+            f'<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{r:.2f}" fill="{fill}" stroke="none"/>'
+            f'</g>'
+        )
+        node = SceneNode(
+            id=id,
+            kind='junction_dot',
+            bounds=BBox(cx - r, cy - r, 2.0 * r, 2.0 * r),
+            markup=markup,
+            layer=layer,
+            semantic_ref=semantic_ref,
+            obstacle=False,
+            metadata={'cx': cx, 'cy': cy, 'r': r},
+        )
+        return self.register_node(node)
+
     def connect(
         self,
         source: Anchor,
@@ -351,7 +391,9 @@ class Scene:
         stroke_role: str | None = None,
         dashed: str | None = None,
         arrow: bool = True,
-        clearance: float = 0.8,
+        arrow_style: str | None = None,
+        junction_start: bool = False,
+        clearance: float | None = None,
         semantic_ref: str | None = None,
         layer: int = 30,
         allow_traverse: set[str] | None = None,
@@ -360,22 +402,47 @@ class Scene:
             raise ValueError(f'Connection role {role!r} must be in {sorted(ALLOWED_CONNECTION_ROLES)}')
         self._conn_seq += 1
         cid = id or f'ai-conn-{self._conn_seq}'
+        resolved_arrow_style = arrow_style or self.style.arrow_spec()['style']
+        eff_clearance = (0.0 if resolved_arrow_style == 'solid_triangle' else 0.8) if clearance is None else float(clearance)
         first_aim = via[0] if via else target.point
         last_from = via[-1] if via else source.point
-        p_start = snap_to_outline(source, first_aim, clearance=clearance)
-        p_end = snap_to_outline(target, last_from, clearance=clearance)
+        src_node = self.nodes.get(source.node_id)
+        dst_node = self.nodes.get(target.node_id)
+        p_start = source.point if (src_node is not None and src_node.kind == 'junction_dot') else snap_to_outline(source, first_aim, clearance=eff_clearance)
+        p_end = target.point if (dst_node is not None and dst_node.kind == 'junction_dot') else snap_to_outline(target, last_from, clearance=eff_clearance)
         pts = [p_start, *(via or []), p_end]
 
         if stroke_role is None:
-            stroke_role = 'primary_flow' if role in ('flow', 'bypass', 'control') else ('callout' if role == 'callout' else 'object_outline')
+            if role in ('flow', 'interaction', 'bypass', 'control', 'feedback'):
+                stroke_role = 'primary_flow'
+            elif role == 'callout':
+                stroke_role = 'callout'
+            else:
+                stroke_role = 'object_outline'
         width = self.style.stroke(stroke_role)
-        stroke_color = color or (
-            self.style.role('controller')['base']
-            if role == 'control'
-            else self.style.ink('secondary')
-        )
-        if dashed is None and role in ('bypass', 'callout', 'correspondence'):
-            dashed = '4.2,2.6' if role == 'bypass' else '2.6,2.2'
+        if color is not None:
+            stroke_color = color
+        elif role == 'interaction':
+            stroke_color = self.style.role('interaction')['dark']
+        elif role == 'feedback':
+            stroke_color = self.style.role('feedback')['base']
+        elif role == 'control':
+            stroke_color = self.style.role('control')['base']
+        elif role == 'flow':
+            stroke_color = self.style.ink('flow', fallback='secondary')
+        else:
+            stroke_color = self.style.ink('secondary')
+
+        if dashed is None:
+            style_dash = self.style.line_pattern(role)
+            if style_dash is not None:
+                dashed = style_dash
+            elif role == 'bypass':
+                dashed = '4.2,2.6'
+            elif role == 'feedback':
+                dashed = '5.0,2.5'
+            elif role in ('callout', 'correspondence'):
+                dashed = '2.6,2.2'
         if role == 'callout' and id is None:
             arrow = False
 
@@ -389,6 +456,8 @@ class Scene:
             width=width,
             dashed=dashed,
             arrow=arrow,
+            arrow_style=resolved_arrow_style,
+            junction_start=junction_start,
             semantic_ref=semantic_ref or source.semantic_ref or target.semantic_ref,
             layer=layer,
             allow_traverse=set(allow_traverse or set()),
@@ -396,27 +465,94 @@ class Scene:
         self.connections.append(rec)
         return rec
 
+    def connect_orthogonal(
+        self,
+        source: Anchor,
+        target: Anchor,
+        *,
+        via_x: float | None = None,
+        via_y: float | None = None,
+        elbow: str = 'hv',
+        id: str | None = None,
+        role: str = 'flow',
+        color: str | None = None,
+        stroke_role: str | None = None,
+        dashed: str | None = None,
+        arrow: bool = True,
+        arrow_style: str | None = None,
+        junction_start: bool = False,
+        clearance: float | None = None,
+        semantic_ref: str | None = None,
+        layer: int = 30,
+        allow_traverse: set[str] | None = None,
+    ) -> ConnectionRecord:
+        """Route a clean right-angle connector (parallel forward/return lanes or outer-perimeter feedback loop)."""
+        sx, sy = source.point
+        tx, ty = target.point
+        waypoints: list[Point] = []
+        if via_x is not None:
+            waypoints = [(float(via_x), sy), (float(via_x), ty)]
+        elif via_y is not None:
+            waypoints = [(sx, float(via_y)), (tx, float(via_y))]
+        elif abs(sx - tx) > 0.5 and abs(sy - ty) > 0.5:
+            waypoints = [(tx, sy)] if elbow == 'hv' else [(sx, ty)]
+        return self.connect(
+            source,
+            target,
+            id=id,
+            role=role,
+            via=waypoints or None,
+            color=color,
+            stroke_role=stroke_role,
+            dashed=dashed,
+            arrow=arrow,
+            arrow_style=arrow_style,
+            junction_start=junction_start,
+            clearance=clearance,
+            semantic_ref=semantic_ref,
+            layer=layer,
+            allow_traverse=allow_traverse,
+        )
+
     def _render_connection_svg(self, conn: ConnectionRecord) -> str:
         pts = list(conn.points)
         if len(pts) < 2:
             return ''
-        head_parts = []
+        head_parts: list[str] = []
+        if conn.junction_start:
+            jr = max(conn.width * 1.45, self.style.pt_to_units(1.5))
+            head_parts.append(f'<circle cx="{pts[0][0]:.2f}" cy="{pts[0][1]:.2f}" r="{jr:.2f}" fill="{conn.color}" stroke="none"/>')
         if conn.arrow:
             p_prev, p_tip = pts[-2], pts[-1]
             dx, dy = p_tip[0] - p_prev[0], p_tip[1] - p_prev[1]
             seg_len = hypot(dx, dy)
             if seg_len > 1e-4:
                 ux, uy = dx / seg_len, dy / seg_len
-                # Slender publication spearhead scaled to physical stroke width
-                hl = min(max(conn.width * 3.2, 4.4), seg_len * 0.48)
-                hw = hl * 0.42
-                bx, by = p_tip[0] - ux * hl, p_tip[1] - uy * hl
-                pts[-1] = (p_tip[0] - ux * (hl * 0.78), p_tip[1] - uy * (hl * 0.78))
-                left = (bx - uy * hw, by + ux * hw)
-                right = (bx + uy * hw, by - ux * hw)
-                notch = (p_tip[0] - ux * (hl * 0.82), p_tip[1] - uy * (hl * 0.82))
-                head_pts = f'{p_tip[0]:.2f},{p_tip[1]:.2f} {left[0]:.2f},{left[1]:.2f} {notch[0]:.2f},{notch[1]:.2f} {right[0]:.2f},{right[1]:.2f}'
-                head_parts.append(f'<polygon points="{head_pts}" fill="{conn.color}" stroke="none"/>')
+                aspec = self.style.arrow_spec()
+                astyle = conn.arrow_style or aspec['style']
+                if astyle == 'solid_triangle':
+                    hl_raw = float(aspec.get('length_units') or max(conn.width * 5.4, self.style.pt_to_units(4.7)))
+                    hw_raw = float(aspec.get('width_units') or max(conn.width * 4.8, self.style.pt_to_units(4.1))) * 0.5
+                    scale = min(1.0, (seg_len * 0.48) / max(hl_raw, 1e-4))
+                    hl = hl_raw * scale
+                    hw = hw_raw * scale
+                    bx, by = p_tip[0] - ux * hl, p_tip[1] - uy * hl
+                    pts[-1] = (p_tip[0] - ux * (hl * 0.90), p_tip[1] - uy * (hl * 0.90))
+                    left = (bx - uy * hw, by + ux * hw)
+                    right = (bx + uy * hw, by - ux * hw)
+                    head_pts = f'{p_tip[0]:.2f},{p_tip[1]:.2f} {left[0]:.2f},{left[1]:.2f} {right[0]:.2f},{right[1]:.2f}'
+                    head_parts.append(f'<polygon points="{head_pts}" fill="{conn.color}" stroke="none"/>')
+                else:
+                    # Slender publication spearhead scaled to physical stroke width
+                    hl = min(max(conn.width * 3.2, 4.4), seg_len * 0.48)
+                    hw = hl * 0.42
+                    bx, by = p_tip[0] - ux * hl, p_tip[1] - uy * hl
+                    pts[-1] = (p_tip[0] - ux * (hl * 0.78), p_tip[1] - uy * (hl * 0.78))
+                    left = (bx - uy * hw, by + ux * hw)
+                    right = (bx + uy * hw, by - ux * hw)
+                    notch = (p_tip[0] - ux * (hl * 0.82), p_tip[1] - uy * (hl * 0.82))
+                    head_pts = f'{p_tip[0]:.2f},{p_tip[1]:.2f} {left[0]:.2f},{left[1]:.2f} {notch[0]:.2f},{notch[1]:.2f} {right[0]:.2f},{right[1]:.2f}'
+                    head_parts.append(f'<polygon points="{head_pts}" fill="{conn.color}" stroke="none"/>')
 
         d = 'M ' + ' L '.join(f'{x:.2f},{y:.2f}' for x, y in pts)
         dash_attr = f' stroke-dasharray="{conn.dashed}"' if conn.dashed else ''
