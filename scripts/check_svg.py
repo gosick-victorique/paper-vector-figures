@@ -36,6 +36,38 @@ EXCLAMATION_RE = re.compile(r'[!！]+')
 
 TERMINAL_ABBR_RE = re.compile(r'(?:\b(?:vs|et\s+al|e\.g|i\.e|etc|cf|fig|tab|sec|eq|alg|no)|\d)\.\s*$', re.IGNORECASE)
 
+ARCHITECTURE_LEAKAGE_RE = re.compile(
+    r'(?i)(?:\b(?:image|text|prompt|vision|visual|feature|video|audio)\s+(?:encoder|decoder)\b'
+    r'|\b(?:shared\s+)?frozen\s+(?:vit|backbone|encoder|decoder|weights|llm|vlm|model)\b'
+    r'|\b(?:backbone|lora|adapter\s+(?:module|layer|block)|transformer\s+(?:block|layer|encoder|decoder)'
+    r'|conv(?:olution(?:al)?)?\s+(?:block|layer)|res(?:idual)?\s*block|mlp\s*(?:head|block|layer)'
+    r'|ffn|feed[- ]?forward\s+network|layer\s*norm|batch\s*norm'
+    r'|cross[- ]attention(?:\s+(?:layer|block|module))?|self[- ]attention(?:\s+(?:layer|block|module))?'
+    r'|memory\s+(?:bank|attention|encoder)|(?:detection|segmentation|classification|prediction|projection|dpt|regression)\s+head'
+    r'|feature\s+pyramid|fpn|u-?net|token\s+recovery|dense\s+recovery|recovery\s*:\s*(?:once|per\s+read)'
+    r'|loss\s+(?:function|term)|backprop(?:agation)?|gradient\s+(?:descent|update|flow)'
+    r'|training\s+(?:loop|pipeline|stage)|inference\s+pipeline)\b)'
+    r'|(?:图像编码器|文本编码器|视觉编码器|特征编码器|掩码解码器|解码器模块|编码器模块|主干网络|冻结主干|特征提取器|特征金字塔|注意力层|交叉注意力|自注意力|微调模块|适配器模块|投影头|检测头|分割头|分类头|损失函数|反向传播|梯度更新|训练流程|推理流水线)'
+)
+
+QUALITATIVE_GALLERY_HEADER_RE = re.compile(
+    r'(?i)\b(?:qualitative\s+(?:results?|comparisons?|examples?|evaluation)'
+    r'|visual\s+(?:results?|comparisons?)'
+    r'|downstream\s+(?:results?|outputs?|predictions?)'
+    r'|benchmark\s+(?:results?|comparison)'
+    r'|sota\s+comparison)\b'
+    r'|(?:定性结果|定性对比|可视化结果|下游任务结果|实验结果对比|效果展示)'
+)
+
+DOWNSTREAM_TASK_LABEL_RE = re.compile(
+    r'(?i)\b(?:classification|object\s+detection|semantic\s+segmentation|instance\s+segmentation'
+    r'|panoptic\s+segmentation|depth\s+estimation|pose\s+estimation|3d\s+reconstruction'
+    r'|image\s+captioning|visual\s+grounding|video\s+tracking)\b'
+    r'|(?:图像分类|目标检测|语义分割|实例分割|深度估计|姿态估计)'
+)
+
+ARCHITECTURE_PRIMITIVES = frozenset({'tapered_block', 'scope_sleeve', 'module_box'})
+
 POLICY_PATH = Path(__file__).resolve().parent.parent / 'references' / 'styles' / 'visual-first-v2.json'
 
 
@@ -44,7 +76,7 @@ def _load_profile(profile_name: str | None, role: str | None = None) -> tuple[st
         raise FileNotFoundError(f'Missing policy file: {POLICY_PATH}')
     data = json.loads(POLICY_PATH.read_text(encoding='utf-8'))
     profiles = data.get('profiles', {})
-    default_teaser = str(data.get('default_teaser_profile') or 'pure_visual_teaser')
+    default_teaser = str(data.get('default_teaser_profile') or 'problem_idea_teaser')
     name = profile_name or (default_teaser if role == 'teaser' else 'method_overview')
     if name not in profiles:
         raise ValueError(f'Unknown policy profile {name!r}; valid profiles: {sorted(profiles)}')
@@ -383,6 +415,9 @@ def inspect(
     coarse_mask_polygon_ids: list[str] = []
     axisless_bar_chart_ids: list[str] = []
     coordinate_plot_ids: list[str] = []
+    architecture_leakage_ids: list[str] = []
+    qualitative_result_ids: list[str] = []
+    downstream_task_hits: dict[str, str] = {}
     open_axis_segments: list[tuple[str, float, float, float, float]] = []
     media_panels: list[tuple[str, float, float, float, float]] = []
     fragment_rects: list[tuple[float, float, float, float]] = []
@@ -494,6 +529,10 @@ def inspect(
         e_prim = (e.get('data-primitive') or '').strip()
         e_id_raw = (e.get('id') or '').strip()
         e_did_raw = (e.get('data-id') or e_id_raw or tag).strip()
+        if (e_prim in ARCHITECTURE_PRIMITIVES or e.get('data-visual-purpose') == 'architecture') and e_did_raw not in architecture_leakage_ids:
+            architecture_leakage_ids.append(e_did_raw)
+        if e.get('data-visual-purpose') == 'qualitative-result' and e_did_raw not in qualitative_result_ids:
+            qualitative_result_ids.append(e_did_raw)
         if (
             e.get('data-plot-bbox')
             or e.get('data-visual-purpose') == 'quantitative-evidence'
@@ -853,7 +892,7 @@ def inspect(
             if VERDICT_BADGE_RE.search(full_text):
                 verdict_badge_ids.append(tid)
 
-            # Detector B: Exclamation & hype slogans + Teaser T-AI-02 sentence/length over-explanation
+            # Detector B: Exclamation & hype slogans + Teaser T-AI-02 sentence/length over-explanation + T29 architecture/qualitative leakage
             if text_purpose != 'research-sample':
                 if HYPE_SLOGAN_RE.search(full_text) or (is_teaser and EXCLAMATION_RE.search(full_text)):
                     hype_slogan_ids.append(tid)
@@ -866,6 +905,12 @@ def inspect(
                     )
                     if len(ws_tokens) > max_lbl_w or is_terminal_sentence:
                         overexplain_label_ids.append(tid)
+                    if ARCHITECTURE_LEAKAGE_RE.search(full_text):
+                        architecture_leakage_ids.append(f'{tid}({full_text[:32]})')
+                    if QUALITATIVE_GALLERY_HEADER_RE.search(full_text):
+                        qualitative_result_ids.append(f'{tid}({full_text[:32]})')
+                    for dm in DOWNSTREAM_TASK_LABEL_RE.finditer(full_text):
+                        downstream_task_hits.setdefault(dm.group(0).strip().lower(), tid)
 
             # Detector C: Operator equations + plain-text Greek/function formulas
             txt_ops = FORMULA_OPERATOR_RE.findall(full_text)
@@ -1011,7 +1056,13 @@ def inspect(
     visual_evidence_area_ratio = round(pure_phenomenon_union / canvas_area, 4) if canvas_area > 0 else 0.0
     raw_visual_evidence_area_ratio = (pure_phenomenon_union / canvas_area) if canvas_area > 0 else 0.0
     fragment_area_ratio = round(fragment_union / canvas_area, 4) if canvas_area > 0 else 0.0
-    if is_teaser and prof.get('min_visual_evidence_area_ratio') is None and phenomenon_rects and phenomenon_area_ratio < 0.55:
+    if (
+        is_teaser
+        and prof.get('min_visual_evidence_area_ratio') is None
+        and prof.get('default_composition_mode') != 'problem_idea_contrast'
+        and phenomenon_rects
+        and phenomenon_area_ratio < 0.55
+    ):
         warnings.append(
             f'Teaser phenomenon+evidence union area is {phenomenon_area_ratio:.1%} (< 55% advisory floor; target 65%-85%)'
         )
@@ -1234,6 +1285,9 @@ def inspect(
                 cloned_kpi_panel_ids = matched_peers
                 break
 
+    if len(downstream_task_hits) >= 3 and (len(media_panels) + len(fragment_rects)) >= 3:
+        qualitative_result_ids.append(f'multi-task-downstream-outputs({",".join(sorted(downstream_task_hits)[:4])})')
+
     _check_metric('T24-rounded-media-clip', len(rounded_media_clip_ids), '__none__', 'max_rounded_media_clips', rounded_media_clip_ids,
                   f'{len(rounded_media_clip_ids)} rounded-corner experimental media clip(s) detected (rx/ry > 0): academic photos must use sharp 0px corners')
     _check_metric('T24-cloned-kpi-header', len(cloned_kpi_panel_ids), '__none__', 'max_cloned_kpi_headers', cloned_kpi_panel_ids,
@@ -1242,8 +1296,18 @@ def inspect(
                   f'{len(coarse_mask_polygon_ids)} coarse straight-line polygon(s) (<36 non-collinear vertices) impersonating pixel segmentation masks: {coarse_mask_polygon_ids[:5]}')
     _check_metric('T24-axisless-bar-chart', len(axisless_bar_chart_ids), '__none__', 'max_axisless_bar_charts', axisless_bar_chart_ids,
                   f'{len(axisless_bar_chart_ids)} floating axis-less bar strip(s) detected: use authentic scientific coordinate axes with spines and numeric ticks')
-    _check_metric('T25-unexpected-chart-in-pure-teaser', len(coordinate_plot_ids), '__none__', 'max_coordinate_plots', coordinate_plot_ids,
-                  f'{len(coordinate_plot_ids)} quantitative chart/axis group(s) detected in pure_visual_teaser ({coordinate_plot_ids[:5]}): default Figure 1 Teasers must show controlled visual phenomena without experimental charts (use empirical_hybrid_teaser only on explicit opt-in)')
+    if prof.get('max_coordinate_plots') == 0:
+        _check_metric('T25-unexpected-chart-in-pure-teaser', len(coordinate_plot_ids), '__none__', 'max_coordinate_plots', coordinate_plot_ids,
+                      f'{len(coordinate_plot_ids)} quantitative chart/axis group(s) detected in pure_visual_teaser ({coordinate_plot_ids[:5]}): default pure visual Teasers must show controlled visual phenomena without experimental charts (use empirical_hybrid_teaser only on explicit opt-in)')
+    elif prof.get('max_coordinate_plots') is not None:
+        _check_metric('T29-experiment-dashboard-in-teaser', len(coordinate_plot_ids), 'warn_coordinate_plots', 'max_coordinate_plots', coordinate_plot_ids,
+                      f'{len(coordinate_plot_ids)} quantitative chart/axis group(s) detected in {profile_name} (limit {prof.get("max_coordinate_plots")}): keep Page-1 Teasers focused on Problem Pain Point + Core Idea Contrast, not multi-chart experiment dashboards')
+    if prof.get('forbid_architecture_modules'):
+        _check_metric('T29-architecture-leakage', len(architecture_leakage_ids), '__none__', 'max_architecture_leakage', architecture_leakage_ids,
+                      f'{len(architecture_leakage_ids)} method-architecture module/stage cue(s) detected in Teaser ({architecture_leakage_ids[:5]}): move backbones, encoders/decoders, adapters/LoRA, and training pipelines to Figure 2/3 (method_overview)')
+    if prof.get('forbid_qualitative_results'):
+        _check_metric('T29-qualitative-result-leakage', len(qualitative_result_ids), '__none__', 'max_qualitative_result_leakage', qualitative_result_ids,
+                      f'{len(qualitative_result_ids)} qualitative-results showcase cue(s) detected in Teaser ({qualitative_result_ids[:5]}): move multi-task downstream outputs and Section-4 visual result comparisons out of Figure 1')
     if prof.get('min_phenomenon_area_ratio') is not None and canvas_area > 0:
         min_pa = float(prof['min_phenomenon_area_ratio'])
         if raw_phenomenon_area_ratio < min_pa:
@@ -1335,8 +1399,9 @@ def inspect(
                 cl_ids = {p['id'] for p in best_cluster}
                 non_grid = [p for p in p_recs if p['id'] not in cl_ids]
                 has_hero = any(p['area'] >= min_hero_rat * med_a for p in non_grid)
+                allow_locus_excuse = bool(grid_cfg.get('allow_concept_locus_excuse', True))
                 max_cs = int(prof.get('max_concept_surfaces', 5))
-                has_locus = (1 <= concept_surface_count <= max_cs) and (raw_concept_area_ratio >= min_c_rat) and (visible_connector_count >= min_t_conns)
+                has_locus = allow_locus_excuse and (1 <= concept_surface_count <= max_cs) and (raw_concept_area_ratio >= min_c_rat) and (visible_connector_count >= min_t_conns)
                 is_prog = (composition_mode == 'progressive_transformation' and len(progressive_steps) >= 3)
                 if not (has_hero or has_locus or is_prog):
                     flat_grid_monotony = True
@@ -1453,7 +1518,7 @@ def inspect(
         ai_trace=dict(
             figure_role=figure_role,
             profile=profile_name,
-            measurement_version='visual-first-v2.1',
+            measurement_version='visual-first-v2.2',
             composition_mode=composition_mode,
             structural_ai_smell_proxy=structural_ai_smell_proxy,
             metrics=dict(
@@ -1484,6 +1549,10 @@ def inspect(
                 coarse_mask_polygons=len(coarse_mask_polygon_ids),
                 axisless_bar_charts=len(axisless_bar_chart_ids),
                 coordinate_plots=len(coordinate_plot_ids),
+                architecture_leakage_count=len(architecture_leakage_ids),
+                architecture_leakage_ids=architecture_leakage_ids[:8],
+                qualitative_result_leakage_count=len(qualitative_result_ids),
+                qualitative_result_leakage_ids=qualitative_result_ids[:8],
                 concept_surfaces=concept_surface_count,
                 concept_area_ratio=concept_area_ratio,
                 independent_media_panel_count=len(dedup_panels),
@@ -1534,14 +1603,14 @@ if __name__ == '__main__':
         '--profile',
         type=str,
         default=None,
-        help='Policy profile (pure_visual_teaser | empirical_hybrid_teaser | scientific_teaser | pictorial_teaser | teaser | method_overview | pictorial_method_overview | process_diagram)',
+        help='Policy profile (problem_idea_teaser | pure_visual_teaser | empirical_hybrid_teaser | scientific_teaser | pictorial_teaser | teaser | method_overview | pictorial_method_overview | process_diagram)',
     )
     p.add_argument(
         '--role',
         type=str,
         choices=['method_overview', 'teaser'],
         default=None,
-        help='Figure role when --profile is omitted (teaser defaults to pure_visual_teaser)',
+        help='Figure role when --profile is omitted (teaser defaults to problem_idea_teaser)',
     )
     p.add_argument('--instance', type=Path, default=None, help='Optional instance.json with evidence_ledger for metric verification')
     p.add_argument('--write-grayscale', type=Path, default=None, help='Optional output path to write a Rec. 709 grayscale preview SVG')

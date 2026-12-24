@@ -14,7 +14,7 @@ export function promptProfile(task){
  throw Error('不支持的任务类型');
 }
 export const referenceCatalog=[
- {name:'teaser-grammar.md',purpose:'Page-1 Teaser figure grammar (Figure 1): 3-second discovery hook, T1-T5 contrast/reversal archetypes, and anti-poster rules'},
+ {name:'teaser-grammar.md',purpose:'Page-1 Teaser figure grammar (Figure 1): Problem Pain Point + Core Idea Contrast (P1-P4), zero architecture modules, zero qualitative results gallery, and anti-poster rules'},
  {name:'visual-grammar.md',purpose:'Top-conference visual grammar: object silhouettes, surface-first hierarchy, visual algebra, and wire elimination'},
  {name:'framework-prompts.md',purpose:'Whole-figure relationship frameworks and task-specific layout prompts'},
  {name:'visual-first-layout.md',purpose:'Color roles, text density, spacing, and publication layout'},

@@ -173,16 +173,16 @@ test('teaser profiles enforce zero-formula, anti-poster badges/hype, unrounded w
  },{profile:'scientific_teaser'});
  assert.deepEqual(cleanR4.issues,[]);
 
- // v0.27.0 pure_visual_teaser is default for figureRole:'teaser', rejects charts & stripped-metadata coordinate axes, and enforces >=42% visible visual evidence union
- const defaultTeaserReject=C.analyze({
+ // v0.27.0 opt-in pure_visual_teaser rejects charts & stripped-metadata coordinate axes, and enforces >=42% visible visual evidence union
+ const pureVisualReject=C.analyze({
   width:1770,height:820,
   mediaPanels:[{id:'p1',x:5,y:85,w:540,h:540}],
   coordinatePlots:['panel-bc-scientific-plots'],
   texts:[text('ca',{x:160,y:795,w:240,h:18},{text:'(a) Input image'})]
- },{figureRole:'teaser'});
- assert.equal(defaultTeaserReject.profile,'pure_visual_teaser');
- assert.ok(defaultTeaserReject.issues.some(i=>i.code==='T25-unexpected-chart-in-pure-teaser'&&i.severity==='error'));
- assert.ok(defaultTeaserReject.issues.some(i=>i.code==='T27-insufficient-visual-evidence'&&i.severity==='error'));
+ },{profile:'pure_visual_teaser'});
+ assert.equal(pureVisualReject.profile,'pure_visual_teaser');
+ assert.ok(pureVisualReject.issues.some(i=>i.code==='T25-unexpected-chart-in-pure-teaser'&&i.severity==='error'));
+ assert.ok(pureVisualReject.issues.some(i=>i.code==='T27-insufficient-visual-evidence'&&i.severity==='error'));
 
  const strippedAxesReject=C.analyze({
   width:1770,height:860,unitsPerMm:10,
@@ -217,12 +217,12 @@ test('teaser profiles enforce zero-formula, anti-poster badges/hype, unrounded w
    text('cb',{x:960,y:426,w:380,h:18},{text:'(b) Task-agnostic pruning (50% kept)'}),
    text('cc',{x:930,y:838,w:440,h:18},{text:'(c) Task-Adaptive Pruning (Ours, 50% kept)'})
   ]
- },{figureRole:'teaser'});
+ },{profile:'pure_visual_teaser'});
  assert.equal(pureVisualR7.profile,'pure_visual_teaser');
  assert.deepEqual(pureVisualR7.issues,[]);
 
- // v0.27.0 T26 & T27: missing media fails closed on visual evidence, >5 or rounded/oversized concept surfaces fail, >=6 single-scene clones fail, flat 2x4 uniform image piles fail T27-flat-image-grid-monotony even across multiple scenes or with detached header squares, and three-act narrative visual teaser passes cleanly
- const missingMediaTeaser=C.analyze({width:1770,height:920,texts:[text('ca',{x:100,y:900,w:180,h:18},{text:'(a) Empty teaser'})]},{figureRole:'teaser'});
+ // v0.27.0 opt-in pure_visual_teaser T26 & T27 checks
+ const missingMediaTeaser=C.analyze({width:1770,height:920,texts:[text('ca',{x:100,y:900,w:180,h:18},{text:'(a) Empty teaser'})]},{profile:'pure_visual_teaser'});
  assert.ok(missingMediaTeaser.issues.some(i=>i.code==='T27-insufficient-visual-evidence'&&i.severity==='error'));
 
  const badConceptsTeaser=C.analyze({
@@ -265,7 +265,7 @@ test('teaser profiles enforce zero-formula, anti-poster badges/hype, unrounded w
   connections:[
    {id:'arr1',from:'tiny1',to:'tiny2',role:'flow',box:{x:95,y:5,w:2,h:1},points:[{x:95,y:5.4},{x:97,y:5.4}]}
   ]
- },{figureRole:'teaser'});
+ },{profile:'pure_visual_teaser'});
  assert.ok(flatMultiSceneGrid.issues.some(i=>i.code==='T27-flat-image-grid-monotony'&&i.severity==='error'));
  assert.equal(flatMultiSceneGrid.aiTrace.flatImageGridMonotony,true);
 
@@ -307,10 +307,84 @@ test('teaser profiles enforce zero-formula, anti-poster badges/hype, unrounded w
    text('t6',{x:136,y:47,w:34,h:3},{text:'Object detection'}),
    text('t7',{x:136,y:76,w:38,h:3},{text:'Semantic segmentation'})
   ]
- },{figureRole:'teaser'});
+ },{profile:'pure_visual_teaser'});
  assert.equal(narrativeTeaser.profile,'pure_visual_teaser');
  assert.deepEqual(narrativeTeaser.issues,[]);
  assert.equal(narrativeTeaser.aiTrace.flatImageGridMonotony,false);
  assert.ok(narrativeTeaser.aiTrace.dominantPanelAreaRatio>=3.4);
  assert.ok(narrativeTeaser.aiTrace.visualEvidenceAreaRatio>=.48);
+
+ // v0.29.0 problem_idea_teaser is the new default for figureRole:'teaser':
+ // 1. Pure-vector conceptual Problem Pain Point + Core Idea Contrast passes cleanly with zero raster photos
+ const cleanConceptualTeaser=C.analyze({
+  width:1770,height:720,unitsPerMm:10,
+  connections:[
+   {id:'tr1',from:'old',to:'new',role:'flow',box:{x:820,y:340,w:120,h:10},points:[{x:820,y:345},{x:940,y:345}]}
+  ],
+  texts:[
+   text('a1',{x:40,y:30,w:240,h:24},{text:'(a) Existing paradigm'}),
+   text('a2',{x:40,y:64,w:320,h:20},{text:'Unimodal average collides with obstacle'}),
+   text('b1',{x:960,y:30,w:220,h:24},{text:'(b) Our core idea'}),
+   text('b2',{x:960,y:64,w:340,h:20},{text:'Multimodal field separates valid paths'})
+  ]
+ },{figureRole:'teaser'});
+ assert.equal(cleanConceptualTeaser.profile,'problem_idea_teaser');
+ assert.deepEqual(cleanConceptualTeaser.issues,[]);
+
+ // 2. Single clean diagnostic plot is allowed when pain point is statistical; >=2 plots triggers experiment dashboard error
+ const singleDiagnosticPlot=C.analyze({
+  width:1770,height:720,unitsPerMm:10,
+  coordinatePlots:['pain-point-drift-plot'],
+  texts:[
+   text('a1',{x:40,y:30,w:240,h:24},{text:'(a) Prior editing drift'}),
+   text('b1',{x:960,y:30,w:240,h:24},{text:'(b) Null-space projection idea'})
+  ]
+ },{figureRole:'teaser'});
+ assert.deepEqual(singleDiagnosticPlot.issues,[]);
+
+ const multiPlotDashboard=C.analyze({
+  width:1770,height:720,unitsPerMm:10,
+  coordinatePlots:['plot-a','plot-b'],
+  texts:[text('a1',{x:40,y:30,w:240,h:24},{text:'(a) Problem'}),text('b1',{x:960,y:30,w:240,h:24},{text:'(b) Core idea'})]
+ },{figureRole:'teaser'});
+ assert.ok(multiPlotDashboard.issues.some(i=>i.code==='T29-experiment-dashboard-in-teaser'&&i.severity==='error'));
+
+ // 3. Method architecture leakage & qualitative results showcase leakage are strictly blocked under default problem_idea_teaser
+ const archAndQualLeakage=C.analyze({
+  width:1770,height:810,unitsPerMm:10,
+  architectureMarkers:['enc-trapezoid'],
+  mediaPanels:[
+   {id:'p1',x:20,y:100,w:420,h:320,sceneId:'s1'},
+   {id:'p2',x:480,y:100,w:420,h:320,sceneId:'s1'},
+   {id:'p3',x:940,y:100,w:420,h:320,sceneId:'s1'}
+  ],
+  texts:[
+   text('arch1',{x:500,y:30,w:220,h:20},{text:'Shared frozen ViT'}),
+   text('arch2',{x:500,y:58,w:160,h:20},{text:'+ task LoRA'}),
+   text('q1',{x:20,y:450,w:180,h:20},{text:'Classification'}),
+   text('q2',{x:480,y:450,w:200,h:20},{text:'Object detection'}),
+   text('q3',{x:940,y:450,w:240,h:20},{text:'Semantic segmentation'})
+  ]
+ },{figureRole:'teaser'});
+ assert.equal(archAndQualLeakage.profile,'problem_idea_teaser');
+ assert.ok(archAndQualLeakage.issues.some(i=>i.code==='T29-architecture-leakage'&&i.severity==='error'));
+ assert.ok(archAndQualLeakage.issues.some(i=>i.code==='T29-qualitative-result-leakage'&&i.severity==='error'));
+ assert.ok(archAndQualLeakage.aiTrace.architectureLeakageCount>=3);
+ assert.ok(archAndQualLeakage.aiTrace.qualitativeResultLeakageCount>=1);
+
+ // 4. Adding a concept box cannot excuse a 2x4 qualitative photo grid under problem_idea_teaser
+ const gridWithConceptBox=C.analyze({
+  width:177,height:87.5,unitsPerMm:1,
+  mediaPanels:[
+   {id:'a0',x:.5,y:8.2,w:42,h:36,sceneId:'sceneA'},{id:'a1',x:46.5,y:8.2,w:42,h:36,sceneId:'sceneA'},{id:'a2',x:90.5,y:8.2,w:42,h:36,sceneId:'sceneA'},{id:'a3',x:134.5,y:8.2,w:42,h:36,sceneId:'sceneA'},
+   {id:'b0',x:.5,y:46.2,w:42,h:36,sceneId:'sceneB'},{id:'b1',x:46.5,y:46.2,w:42,h:36,sceneId:'sceneB'},{id:'b2',x:90.5,y:46.2,w:42,h:36,sceneId:'sceneB'},{id:'b3',x:134.5,y:46.2,w:42,h:36,sceneId:'sceneB'}
+  ],
+  conceptSurfaces:[{id:'core',x:75,y:2,w:24,h:12,rxMm:0}],
+  connections:[
+   {id:'c1',from:'a0',to:'core',role:'flow',box:{x:1,y:1,w:4,h:1},points:[{x:1,y:1},{x:5,y:1}]},
+   {id:'c2',from:'a1',to:'core',role:'flow',box:{x:1,y:2,w:4,h:1},points:[{x:1,y:2},{x:5,y:2}]},
+   {id:'c3',from:'a2',to:'core',role:'flow',box:{x:1,y:3,w:4,h:1},points:[{x:1,y:3},{x:5,y:3}]}
+  ]
+ },{figureRole:'teaser'});
+ assert.ok(gridWithConceptBox.issues.some(i=>i.code==='T27-flat-image-grid-monotony'&&i.severity==='error'));
 });

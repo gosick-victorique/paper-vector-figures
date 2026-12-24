@@ -233,7 +233,7 @@ def aggregate(
     turing_required = bool(
         require_turing
         or prof_meta.get('require_adversarial_turing_critic')
-        or resolved_profile in ('pure_visual_teaser', 'empirical_hybrid_teaser', 'scientific_teaser')
+        or resolved_profile in ('problem_idea_teaser', 'pure_visual_teaser', 'empirical_hybrid_teaser', 'scientific_teaser')
         or turing_path.exists()
     )
     max_turing = float(prof_meta.get('max_turing_ai_score', 25.0))
