@@ -314,9 +314,8 @@ test('teaser profiles enforce zero-formula, anti-poster badges/hype, unrounded w
  assert.ok(narrativeTeaser.aiTrace.dominantPanelAreaRatio>=3.4);
  assert.ok(narrativeTeaser.aiTrace.visualEvidenceAreaRatio>=.48);
 
- // v0.29.0 problem_idea_teaser is the new default for figureRole:'teaser':
- // 1. Pure-vector conceptual Problem Pain Point + Core Idea Contrast passes cleanly with zero raster photos
- const cleanConceptualTeaser=C.analyze({
+ // v0.29.0 opt-in problem_idea_teaser still works when explicitly selected
+ const cleanIdeaTeaser=C.analyze({
   width:1770,height:720,unitsPerMm:10,
   connections:[
    {id:'tr1',from:'old',to:'new',role:'flow',box:{x:820,y:340,w:120,h:10},points:[{x:820,y:345},{x:940,y:345}]}
@@ -327,17 +326,31 @@ test('teaser profiles enforce zero-formula, anti-poster badges/hype, unrounded w
    text('b1',{x:960,y:30,w:220,h:24},{text:'(b) Our core idea'}),
    text('b2',{x:960,y:64,w:340,h:20},{text:'Multimodal field separates valid paths'})
   ]
- },{figureRole:'teaser'});
- assert.equal(cleanConceptualTeaser.profile,'problem_idea_teaser');
- assert.deepEqual(cleanConceptualTeaser.issues,[]);
+ },{profile:'problem_idea_teaser'});
+ assert.equal(cleanIdeaTeaser.profile,'problem_idea_teaser');
+ assert.deepEqual(cleanIdeaTeaser.issues,[]);
 
- // 2. Single clean diagnostic plot is allowed when pain point is statistical; >=2 plots triggers experiment dashboard error
+ // v0.30.0 problem_motivation_teaser is the new default for figureRole:'teaser':
+ // 1. Pure problem pain point / phenomenon discovery (optional desired target state, zero method/core-idea, zero concept boxes, zero raster photos) passes cleanly
+ const cleanMotivationTeaser=C.analyze({
+  width:1770,height:720,unitsPerMm:10,
+  texts:[
+   text('a1',{x:40,y:30,w:260,h:24},{text:'(a) Existing static rule'}),
+   text('a2',{x:40,y:64,w:320,h:20},{text:'Unimodal average collides with obstacle'}),
+   text('b1',{x:960,y:30,w:240,h:24},{text:'(b) Desired target state'}),
+   text('b2',{x:960,y:64,w:340,h:20},{text:'Distinct feasible paths avoid collision'})
+  ]
+ },{figureRole:'teaser'});
+ assert.equal(cleanMotivationTeaser.profile,'problem_motivation_teaser');
+ assert.deepEqual(cleanMotivationTeaser.issues,[]);
+
+ // 2. Single clean diagnostic plot is allowed when the pain point itself is empirical/statistical; >=2 plots triggers experiment dashboard error
  const singleDiagnosticPlot=C.analyze({
   width:1770,height:720,unitsPerMm:10,
   coordinatePlots:['pain-point-drift-plot'],
   texts:[
-   text('a1',{x:40,y:30,w:240,h:24},{text:'(a) Prior editing drift'}),
-   text('b1',{x:960,y:30,w:240,h:24},{text:'(b) Null-space projection idea'})
+   text('a1',{x:40,y:30,w:280,h:24},{text:'(a) Representation drift under edits'}),
+   text('b1',{x:960,y:30,w:260,h:24},{text:'(b) Desired invariant stability'})
   ]
  },{figureRole:'teaser'});
  assert.deepEqual(singleDiagnosticPlot.issues,[]);
@@ -345,11 +358,27 @@ test('teaser profiles enforce zero-formula, anti-poster badges/hype, unrounded w
  const multiPlotDashboard=C.analyze({
   width:1770,height:720,unitsPerMm:10,
   coordinatePlots:['plot-a','plot-b'],
-  texts:[text('a1',{x:40,y:30,w:240,h:24},{text:'(a) Problem'}),text('b1',{x:960,y:30,w:240,h:24},{text:'(b) Core idea'})]
+  texts:[text('a1',{x:40,y:30,w:240,h:24},{text:'(a) Drift failure'}),text('b1',{x:960,y:30,w:240,h:24},{text:'(b) Collapse failure'})]
  },{figureRole:'teaser'});
  assert.ok(multiPlotDashboard.issues.some(i=>i.code==='T29-experiment-dashboard-in-teaser'&&i.severity==='error'));
 
- // 3. Method architecture leakage & qualitative results showcase leakage are strictly blocked under default problem_idea_teaser
+ // 3. Our-method / core-idea claims AND any concept boxes are strictly blocked under default problem_motivation_teaser
+ const methodIdeaLeakage=C.analyze({
+  width:1770,height:720,unitsPerMm:10,
+  conceptSurfaces:[{id:'idea-box',x:800,y:250,w:180,h:120,rxMm:0}],
+  methodSolutionMarkers:['concept-switch-1'],
+  texts:[
+   text('a1',{x:40,y:30,w:240,h:24},{text:'(a) Existing paradigm'}),
+   text('b1',{x:960,y:30,w:240,h:24},{text:'(b) Our core idea'}),
+   text('b2',{x:960,y:64,w:240,h:20},{text:'Ours: adaptive selector'})
+  ]
+ },{figureRole:'teaser'});
+ assert.equal(methodIdeaLeakage.profile,'problem_motivation_teaser');
+ assert.ok(methodIdeaLeakage.issues.some(i=>i.code==='T30-method-solution-leakage'&&i.severity==='error'));
+ assert.ok(methodIdeaLeakage.issues.some(i=>i.code==='concept-surfaces'&&i.severity==='error'));
+ assert.ok(methodIdeaLeakage.aiTrace.methodSolutionLeakageCount>=3);
+
+ // 4. Method architecture leakage & qualitative results showcase leakage are strictly blocked under default problem_motivation_teaser
  const archAndQualLeakage=C.analyze({
   width:1770,height:810,unitsPerMm:10,
   architectureMarkers:['enc-trapezoid'],
@@ -366,13 +395,13 @@ test('teaser profiles enforce zero-formula, anti-poster badges/hype, unrounded w
    text('q3',{x:940,y:450,w:240,h:20},{text:'Semantic segmentation'})
   ]
  },{figureRole:'teaser'});
- assert.equal(archAndQualLeakage.profile,'problem_idea_teaser');
+ assert.equal(archAndQualLeakage.profile,'problem_motivation_teaser');
  assert.ok(archAndQualLeakage.issues.some(i=>i.code==='T29-architecture-leakage'&&i.severity==='error'));
  assert.ok(archAndQualLeakage.issues.some(i=>i.code==='T29-qualitative-result-leakage'&&i.severity==='error'));
  assert.ok(archAndQualLeakage.aiTrace.architectureLeakageCount>=3);
  assert.ok(archAndQualLeakage.aiTrace.qualitativeResultLeakageCount>=1);
 
- // 4. Adding a concept box cannot excuse a 2x4 qualitative photo grid under problem_idea_teaser
+ // 5. Adding a concept box cannot excuse a 2x4 qualitative photo grid under problem_motivation_teaser
  const gridWithConceptBox=C.analyze({
   width:177,height:87.5,unitsPerMm:1,
   mediaPanels:[
@@ -387,4 +416,50 @@ test('teaser profiles enforce zero-formula, anti-poster badges/hype, unrounded w
   ]
  },{figureRole:'teaser'});
  assert.ok(gridWithConceptBox.issues.some(i=>i.code==='T27-flat-image-grid-monotony'&&i.severity==='error'));
+ assert.ok(gridWithConceptBox.issues.some(i=>i.code==='concept-surfaces'&&i.severity==='error'));
+
+ // v0.31.0 domain_blackbox_contrast_teaser: allows external threat-model & sealed black-box defense contrast,
+ // while strictly vetoing T31 quarantined internal mechanism spoilers, T29 architecture modules, and T27 photo-table walls
+ const cleanSecurityTeaser=C.analyze({
+  width:1770,height:700,unitsPerMm:10,
+  mediaPanels:[
+   {id:'orig',x:20,y:120,w:420,h:420,sceneId:'portrait'},
+   {id:'prior-leaked',x:920,y:40,w:320,h:300,sceneId:'portrait-leaked'},
+   {id:'ours-protected',x:920,y:370,w:320,h:300,sceneId:'portrait-disrupted'}
+  ],
+  conceptSurfaces:[
+   {id:'channel-box',x:480,y:150,w:240,h:90,rxMm:1.0},
+   {id:'defense-blackbox',x:480,y:400,w:240,h:90,rxMm:1.0}
+  ],
+  connections:[
+   {id:'w1',from:'orig',to:'channel-box',role:'flow',box:{x:440,y:190,w:40,h:10},points:[{x:440,y:195},{x:480,y:195}]},
+   {id:'w2',from:'channel-box',to:'prior-leaked',role:'flow',box:{x:720,y:190,w:190,h:10},points:[{x:720,y:195},{x:910,y:195}]},
+   {id:'w3',from:'orig',to:'defense-blackbox',role:'flow',box:{x:440,y:440,w:40,h:10},points:[{x:440,y:445},{x:480,y:445}]},
+   {id:'w4',from:'defense-blackbox',to:'ours-protected',role:'flow',box:{x:720,y:440,w:190,h:10},points:[{x:720,y:445},{x:910,y:445}]}
+  ],
+  texts:[
+   text('p1',{x:490,y:40,w:220,h:18},{text:'Prompt: "Put him in a leather jacket"'}),
+   text('c1',{x:490,y:180,w:210,h:18},{text:'Web upload: 1-7px shift + JPEG75'}),
+   text('d1',{x:490,y:430,w:210,h:18},{text:'Ours: PASO Protection (12.5s)'}),
+   text('o1',{x:930,y:348,w:220,h:18},{text:'Prior defense broken'}),
+   text('o2',{x:930,y:678,w:230,h:18},{text:'Identity blocked'})
+  ]
+ },{profile:'domain_blackbox_contrast_teaser',forbiddenMethodTerms:['unit sphere','angular shift','radial push','8x8 phases','jacobian']});
+ assert.equal(cleanSecurityTeaser.profile,'domain_blackbox_contrast_teaser');
+ assert.deepEqual(cleanSecurityTeaser.issues,[]);
+
+ const leakedBenchmarkAndMechanism=C.analyze({
+  width:1770,height:700,unitsPerMm:10,
+  mediaPanels:[{id:'orig',x:20,y:100,w:700,h:520,sceneId:'portrait'}],
+  coordinatePlots:['sota-slope-chart'],
+  texts:[
+   text('l1',{x:40,y:40,w:200,h:18},{text:'Token unit sphere'}),
+   text('l2',{x:1200,y:80,w:260,h:18},{text:'(b) Blocking on CelebA-HQ'}),
+   text('l3',{x:80,y:120,w:200,h:18},{text:'PhotoGuard baseline'})
+  ]
+ },{profile:'domain_blackbox_contrast_teaser',forbiddenMethodTerms:['unit sphere','angular shift','8x8 phases'],forbiddenCompetitorNames:['PhotoGuard','LCSA','FaceLOCK']});
+ assert.ok(leakedBenchmarkAndMechanism.issues.some(i=>i.code==='T31-internal-mechanism-leakage'&&i.severity==='error'));
+ assert.ok(leakedBenchmarkAndMechanism.issues.some(i=>i.code==='T31-competitor-name-leakage'&&i.severity==='error'));
+ assert.ok(leakedBenchmarkAndMechanism.issues.some(i=>i.code==='T31-benchmark-results-leakage'&&i.severity==='error'));
+ assert.ok(leakedBenchmarkAndMechanism.issues.some(i=>i.code==='T25-unexpected-chart-in-pure-teaser'&&i.severity==='error'));
 });

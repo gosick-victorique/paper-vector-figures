@@ -2,16 +2,19 @@
 
 **第一优先级入口：** 动笔前先区分当前图是 **首页开篇 Teaser 图（`Figure 1`，回答“为何值得关注/核心发现是什么”）** 还是 **方法概览图（`Figure 2/3`，回答“内部如何一步步工作”）**，再按视觉子问题查阅 **跨顶会作者原图参考板**、[Teaser 专属语法](teaser-grammar.md)、[方法视觉语法](visual-grammar.md) 与 [原图结构化索引](original-anchors/index.json)（严禁直接抠取原图素材）：
 
-### A. 首页开篇 Teaser 图（`Figure 1` — 默认聚焦“问题痛点 + 核心思想对比”，不画方法架构、不画结果定性墙）
+### A. 首页开篇 Teaser 图（`Figure 1` — Step-0 同领域调研 + 视觉效果优先多版择优 + 单一 AI 痕迹精修）
 
-> **默认边界（`v0.29.0`）**：首页 Teaser 默认回答**“现有做法的痛点/失效在哪里 + 本文核心思想如何破局”**，**严禁带入方法架构模块**（编码器/解码器/主干/LoRA/层堆叠/训练流程留给 Figure 2/3）与**下游定性结果展示墙**（多任务效果图/多基线对比表留给第 4 节实验）。下方原图仅按“问题痛点/思想对比”动作借鉴，切勿直接抄入 *SAM 2* 的 model 框图或 *VGGT* / *Depth Anything V2* 的定性成果墙（除非用户**显式要求**画视觉能力展示或带实验图表的特例 Teaser）。
+> **Teaser 核心流程（`v0.32.0`）**：
+> 1. 动笔前先运行 `python scripts/survey_domain_teasers.py --paper <论文路径> --out <输出目录>/domain_survey`，检索 4–6 篇同领域顶会 `Figure 1` 并归档至 [domain-anchors/](domain-anchors/index.json)。
+> 2. **彻底脱离流程图思维，以视觉冲击力为核心**：优先策展多人物/多场景高反差真实视觉素材（`38%–70%+` 视觉面积、顶底齐平饱满构图、极简框线），代码级硬拦截三条 `T31` 红线——**零第 3/4 章内部机制剧透（`forbidden_terms`）**、**零实验章节跑分图表（`max_coordinate_plots: 0`）**、**零具体竞品方法点名（`competitor_names`，统一用 `Prior defenses` / `Previous works`）**。
+> 3. **一次性渲染 2–3 版不同视觉构图供用户选择**，在用户选定后**仅运行 1 个无规则 AI 痕迹评委（`adversarial_turing_critic`）** 去除整图 AI/脚本模板味（停用双规则评委与无字剪影盲读）。
 
-| 当前 Teaser 视觉任务（`P1–P4`） | 优先查看的顶会 Teaser 原图板 | 代表 `Figure 1` 原图与可迁移的“痛点+思想”画法 |
+| 当前 Teaser 痛点/现象诊断任务（`M1–M4`） | 优先查看的顶会 Teaser 原图板 | 代表 `Figure 1` 原图与可迁移的“纯痛点/现象”画法 |
 |---|---|---|
-| **P1 · 同场景痛点失效 vs. 核心思想破局（受控反事实对照）** | [teaser-board-a-same-input-contrast.png](original-anchors/boards/teaser-board-a-same-input-contrast.png) | **Registers ViT**（零公式同输入对比伪影尖峰痛点 vs 干净语义聚焦）、**Masked MDM**（纯白底直接对比 Vanilla 僵化推理 vs Adaptive 核心机制，零架构框）、**SparseVLM**（单场景受控对比静态盲区 vs 条件感知；仅借痛点诊断，不扩成多任务结果墙） |
-| **P2 · 旧范式 vs. 新范式几何/过程直觉对比（纯矢量、零实拍硬配额）** | [teaser-board-c-paradigm-geometry.png](original-anchors/boards/teaser-board-c-paradigm-geometry.png) | **Consistency Models**（多步弯曲轨迹痛点 vs 一步直映核心思想）、**Diffusion Policy**（同双峰目标上对比单峰均值碰撞痛点 vs 多峰策略场）、**FlashAttention-3**（80%+ 纯白画布对比串行气泡痛点 vs 交错重叠时序，零网络框） |
-| **P3 · 痛点矛盾/分布漂移诊断 → 核心破局思想（统计类痛点可用 ≤1 张诊断图）** | [teaser-board-b-phenomenon-plus-metric.png](original-anchors/boards/teaser-board-b-phenomenon-plus-metric.png) | **AlphaEdit**（同轴分布漂移痛点对照）、**Artificial Hivemind**（纯白底单张实证散点直击模式坍缩痛点）<br>*（注：同板中的 Depth Anything V2 / VisionZip 属多图表/定性成果混合特例，仅在用户显式要求 `empirical_hybrid_teaser` 时参考）* |
-| **P4 · 问题视角/表示范式重构（仅借概念重构，不搬成果墙与架构框）** | [teaser-board-d-capability-fanout.png](original-anchors/boards/teaser-board-d-capability-fanout.png) | **Shape Space Spectra**（仅借鉴左侧“参数空间 → 谱表示重构”的概念对照思路；**切勿**默认照搬 VGGT / MegaSaM 的成果展示墙或 SAM 2 右侧的 model 架构框图，除非用户显式要求 `pure_visual_teaser` 能力展示特例） |
+| **M1 · 现状失效 / 缺陷直击（可配理想目标状态，零方法框）** | [teaser-board-a-same-input-contrast.png](original-anchors/boards/teaser-board-a-same-input-contrast.png) | **Registers ViT**（纯视觉直击背景高范数伪影尖峰痛点 vs 干净目标状态，零架构零公式）、**SparseVLM**（仅借单场景下“静态裁剪遗漏关键区域”的痛点诊断，不画方法与结果墙） |
+| **M2 · 内在矛盾 / 瓶颈冲突揭示（零解决方案流水线）** | [teaser-board-c-paradigm-geometry.png](original-anchors/boards/teaser-board-c-paradigm-geometry.png) | **FlashAttention-3**（80%+ 纯白画布揭示串行计算气泡/等待瓶颈）、**Diffusion Policy**（仅借左/中图揭示单峰均值撞向障碍物的几何痛点，不画网络框） |
+| **M3 · 反直觉实证现象 / 漂移 / 模式坍缩发现（统计类痛点可用 ≤1 张诊断图）** | [teaser-board-b-phenomenon-plus-metric.png](original-anchors/boards/teaser-board-b-phenomenon-plus-metric.png) | **Artificial Hivemind**（整张 Page-1 纯粹钉死“跨模型开放写作同质坍缩”这一实证痛点，完全不画方法）、**AlphaEdit**（单轴揭示连续编辑导致的隐表征漂移痛点） |
+| **M4 · 问题空间病态 / 轨迹冗余 / 结构困难（纯矢量、零实拍配额）** | [teaser-board-c-paradigm-geometry.png](original-anchors/boards/teaser-board-c-paradigm-geometry.png) | **Consistency Models**（仅借长弯曲多步退化路径的病态几何直观，不画方法框）、**Masked MDM**（仅借固定顺序解码的僵化冗余痛点，不画网络结构）<br>*（注：`teaser-board-d` 中的 VGGT / MegaSaM / SAM 2 属成果墙或含模型框图，仅在用户显式要求 opt-in 特例时参考）* |
 
 ### B. 方法概览与机制架构图（`Figure 2/3` — 对象中心变换与少线因果）
 

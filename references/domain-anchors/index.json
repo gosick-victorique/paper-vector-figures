@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "domains": {
+    "security_defense": {
+      "title": "AI Security, Proactive Protection, Watermarking & Robustness",
+      "recommended_profile": "domain_blackbox_contrast_teaser",
+      "count": 13,
+      "manifest": "security_defense/manifest.json"
+    },
+    "phenomenon_pathology": {
+      "title": "Empirical Phenomenon Discovery, Shift Aliasing & Representation Pathology",
+      "recommended_profile": "problem_motivation_teaser",
+      "count": 7,
+      "manifest": "phenomenon_pathology/manifest.json"
+    },
+    "diffusion_editing_gen": {
+      "title": "Diffusion Image Editing, Conditional Synthesis & Generative Modeling",
+      "recommended_profile": "pure_visual_teaser",
+      "count": 6,
+      "manifest": "diffusion_editing_gen/manifest.json"
+    },
+    "vision_3d_multimodal": {
+      "title": "Vision, 3D Reconstruction & Multimodal Foundation Models",
+      "recommended_profile": "domain_blackbox_contrast_teaser",
+      "count": 6,
+      "manifest": "vision_3d_multimodal/manifest.json"
+    },
+    "systems_adaptation": {
+      "title": "Systems, Kernels, Efficient Inference & Parameter Adaptation",
+      "recommended_profile": "domain_blackbox_contrast_teaser",
+      "count": 5,
+      "manifest": "systems_adaptation/manifest.json"
+    }
+  }
+}

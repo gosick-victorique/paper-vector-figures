@@ -1,0 +1,145 @@
+[
+  {
+    "slug": "photoguard_icml23",
+    "arxiv": "2302.06588",
+    "venue": "ICML 2023",
+    "short": "PhotoGuard",
+    "title": "Raising the Cost of Malicious AI-Powered Image Editing",
+    "caption": "Figure 1 : Overview of our framework . An adversary seeks to modify an image found online. The adversary describes via a textual prompt the desired changes and then uses a diffusion model to generate a realistic image that matches the prompt (top). By immunizing the original image before the adversary can access it, we disrupt their ability to successfully perform such edits (bottom).",
+    "rel_png": "figures/photoguard_icml23.png",
+    "width_px": 1280,
+    "height_px": 539
+  },
+  {
+    "slug": "glaze_usenix23",
+    "arxiv": "2302.04222",
+    "venue": "USENIX Security 2023 (Distinguished)",
+    "short": "Glaze",
+    "title": "Glaze: Protecting Artists from Style Mimicry by Text-to-Image Models",
+    "caption": "Figure 1 . Sample AI-generated art pieces from the Midjourney community showcase [ 53 , 69 ] .",
+    "rel_png": "figures/glaze_usenix23.png",
+    "width_px": 1280,
+    "height_px": 664
+  },
+  {
+    "slug": "nightshade_sp24",
+    "arxiv": "2310.13828",
+    "venue": "IEEE S&P 2024 (Distinguished)",
+    "short": "Nightshade",
+    "title": "Nightshade: Prompt-Specific Poisoning Attacks on Text-to-Image Generative Models",
+    "caption": "Fig. 1: Overview of prompt-specific poison attacks against generic text-to-image generative models. (a) User generates poison data (text and image pairs) designed to corrupt a given concept C C (i.e. a keyword like “dog”), then posts them online; (b) Model trainer scrapes data from online webpages to train its generative model; c) Given prompts that contain C C , poisoned model generates incorrect images.",
+    "rel_png": "figures/nightshade_sp24.png",
+    "width_px": 1280,
+    "height_px": 266
+  },
+  {
+    "slug": "antidreambooth_iccv23",
+    "arxiv": "2303.15433",
+    "venue": "ICCV 2023",
+    "short": "Anti-DreamBooth",
+    "title": "Anti-DreamBooth: Protecting users from personalized text-to-image synthesis",
+    "caption": "Figure 1: A malicious attacker can collect a user’s images to train a personalized text-to-image generator for malicious purposes. Our system, called Anti-DreamBooth, applies imperceptible perturbations to the user’s images before releasing, making any personalized generator trained on these images fail to produce usable images, protecting the user from that threat.",
+    "rel_png": "figures/antidreambooth_iccv23.png",
+    "width_px": 1280,
+    "height_px": 969
+  },
+  {
+    "slug": "editshield_eccv24",
+    "arxiv": "2311.12066",
+    "venue": "ECCV 2024",
+    "short": "EditShield",
+    "title": "EditShield : Protecting Unauthorized Image Editing by Instruction-guided Diffusion Models",
+    "caption": "Figure 1 : The illustration of protection by EditShield . Editors cannot get their expected images with the protection of EditShield .",
+    "rel_png": "figures/editshield_eccv24.png",
+    "width_px": 897,
+    "height_px": 291
+  },
+  {
+    "slug": "metacloak_cvpr24",
+    "arxiv": "2311.13127",
+    "venue": "CVPR 2024",
+    "short": "MetaCloak",
+    "title": "MetaCloak: Preventing Unauthorized Subject-driven Text-to-image Diffusion-based Synthesis via Meta-learning",
+    "caption": "Figure 1 . Image protected by existing methods fails to fool personalized text-to-image approaches after applying data transformations. In contrast, our MetaCloak is still robust in such adversity.",
+    "rel_png": "figures/metacloak_cvpr24.png",
+    "width_px": 1200,
+    "height_px": 780
+  },
+  {
+    "slug": "treering_neurips23",
+    "arxiv": "2305.20030",
+    "venue": "NeurIPS 2023",
+    "short": "Tree-Ring Watermarks",
+    "title": "Tree-Ring Watermarks: Fingerprints for Diffusion Images that are Invisible and Robust",
+    "caption": "Figure 1 : Pipeline for Tree-Ring Watermarking . A diffusion model generation is watermarked and later detected through ring-patterns in the Fourier space of the initial noise vector.",
+    "rel_png": "figures/treering_neurips23.png",
+    "width_px": 994,
+    "height_px": 579
+  },
+  {
+    "slug": "shallow_safety_iclr25",
+    "arxiv": "2406.05946",
+    "venue": "ICLR 2025 (Outstanding Paper)",
+    "short": "Shallow Safety Alignment",
+    "title": "Safety Alignment Should Be Made More Than Just a Few Tokens Deep",
+    "caption": "Figure 1: Per-token KL Divergence between Aligned and Unaligned Models on Harmful HEx-PHI.",
+    "rel_png": "figures/shallow_safety_iclr25.png",
+    "width_px": 640,
+    "height_px": 480
+  },
+  {
+    "slug": "diffusionguard_iclr25",
+    "arxiv": "2410.05694",
+    "venue": "ICLR 2025",
+    "short": "DiffusionGuard",
+    "title": "DiffusionGuard: A Robust Defense Against Malicious Diffusion-based Image Editing",
+    "caption": "Figure 1: Protecting against the misuse of text-to-image models using DiffusionGuard. (Bottom row) Images without protection are vulnerable to malicious editing, such as altering the background while preserving the face to create fake images ( e.g. , a celebrity being arrested). (Top row) DiffusionGuard protects the image by focusing on the face, a defining feature of personal identity. It disrupts diffusion models and results in failed edits when attackers attempt malicious changes.",
+    "rel_png": "figures/diffusionguard_iclr25.png",
+    "width_px": 904,
+    "height_px": 369
+  },
+  {
+    "slug": "facelock_cvpr25",
+    "arxiv": "2411.16832",
+    "venue": "CVPR 2025",
+    "short": "FaceLOCK",
+    "title": "Edit Away and My Face Will not Stay: Personal Biometric Defense against Malicious Generative Editing",
+    "caption": "Figure 1 . An illustration of adversarial perturbation generation for safeguarding personal images from malicious editing. Perturbations generated by prior work [ 1 , 2 ] aim to cancel off editing effects, resulting in instability due to the diversity of editing instructions. In contrast, FaceLock does not prevent edits from being applied but instead erases critical biometric information ( e.g. , human facial features) after editing, making it agnostic to specific prompts and achieving superior performance.",
+    "rel_png": "figures/facelock_cvpr25.png",
+    "width_px": 1280,
+    "height_px": 629
+  },
+  {
+    "slug": "peer_261007464",
+    "arxiv": "2610.07464",
+    "venue": "Cited Peer",
+    "short": "Protective Perturbations Mus",
+    "title": "Protective Perturbations Must Survive the Resize: Scale-Robust Image Immunization against Malicious Editing Thanks: Zhongliang Guo is with the School of Natural and Computing Science, University of Aberdeen, Aberdeen, U.K. (email: zhongliang.guo@abdn.ac.uk). Thanks: Yan Lin is with the School of Computing, Newcastle University, Newcastle upon Tyne, U.K. (email: y.lin64@ncl.ac.uk). Thanks: Yifei Qian is with the School of Computer Science, University of Nottingham, Nottingham, U.K. (email: yifei.qian1@nottingham.ac.uk). Thanks: Ognjen Arandjelović is with the School of Computer Science, University of St Andrews, St Andrews, U.K. (email: oa7@st-andrews.ac.uk). Thanks: Daizong Liu is with the Institute for Math & AI, Wuhan University, Wuhan, China (email: daizongliu@whu.edu.cn). Thanks: Jianfeng Dong is with the College of Computer and Information Engineering, Zhejiang Gongshang University, Hangzhou, China (email: jianfeng.dong@zjgsu.edu.cn). Thanks: Chun Pong Lau is with the Department of Data Science, City University of Hong Kong, Hong Kong, China (email: cplau27@cityu.edu.hk). Thanks: Corresponding author(s): Daizong Liu, Jianfeng Dong and Chun Pong Lau.",
+    "caption": "Fig. 1: A protected 11-megapixel photo edited by FLUX.2-klein (“Make it snowy winter”) after downscaling by s s . Top and bottom rows: real edits under SRIM and under Mist+EOT, the strongest published protection with EOT; badges give the edit LPIPS to the unprotected edit (higher means a stronger disruption). Middle row: the editor’s inputs, drawn to scale (long side 2048, 1024, and 512 pixels). Ribbons: mean edit LPIPS over the 160 test photos (right scale), including our objective with EOT, which drops at the large-scale end ( s = 8 s=8 ). Shaded: the scale range covered for this photo; s = 8 s=8 lies outside it. Insets: a native-resolution crop of the protected photo and the perturbation amplified × \\times 24.",
+    "rel_png": "figures/peer_261007464.png",
+    "width_px": 1200,
+    "height_px": 480
+  },
+  {
+    "slug": "metacloak_260418537",
+    "arxiv": "2604.18537",
+    "venue": "arXiv Peer",
+    "short": "MetaCloak",
+    "title": "MetaCloak-JPEG: JPEG-Robust Adversarial Perturbation for Preventing Unauthorized DreamBooth-Based Deepfake Generation",
+    "caption": "Fig. 1: Gradient flow analysis: standard JPEG (blocked, norm ≈ 0 \\approx 0 ) versus DiffJPEG using the Straight-Through Estimator (flows, norms 10 4 10^{4} – 10 9 10^{9} ) across QF ∈ { 50 , 75 , 90 } \\in\\{50,75,90\\} with 100 % 100\\% non-zero pixel coverage.",
+    "rel_png": "figures/metacloak_260418537.png",
+    "width_px": 1280,
+    "height_px": 340
+  },
+  {
+    "slug": "instructpix2pix_231204780",
+    "arxiv": "2312.04780",
+    "venue": "arXiv Peer",
+    "short": "InstructPix2Pix",
+    "title": "Enhancing Visual Realism: Fine-Tuning InstructPix2Pix for Advanced Image Colorization",
+    "caption": "Figure 1: Example of colorization for human faces from the IMDB-WIKI dataset ( Rothe et al., 2018 ) . The task is a pixel-level task that should assign a color to each pixel in the input image. The top row shows the input of the task, a black-and-white image, and the bottom row is the ground truth labels for the input images.",
+    "rel_png": "figures/instructpix2pix_231204780.png",
+    "width_px": 1024,
+    "height_px": 420
+  }
+]

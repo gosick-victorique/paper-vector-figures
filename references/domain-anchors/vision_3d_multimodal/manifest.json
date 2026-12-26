@@ -1,0 +1,68 @@
+[
+  {
+    "slug": "gaussian_splatting_siggraph23",
+    "arxiv": "2308.04079",
+    "venue": "SIGGRAPH 2023",
+    "short": "3D Gaussian Splatting",
+    "title": "3D Gaussian Splatting for Real-Time Radiance Field Rendering",
+    "caption": "Fig. 1. Our method achieves real-time rendering of radiance fields with quality that equals the previous method with the best quality [Barron et al. 2022 ] , while only requiring optimization times competitive with the fastest previous methods [Fridovich-Keil and Yu et al. 2022 ; Müller et al. 2022 ] . Key to this performance is a novel 3D Gaussian scene representation coupled with a real-time differentiable renderer, which offers significant speedup to both scene optimization and novel view synthesis. Note that for comparable training times to InstantNGP [Müller et al. 2022 ] , we achieve similar quality to theirs; while this is the maximum quality they reach, by training for 51min we achieve state-of-the-art quality, even slightly better than Mip-NeRF360 [Barron et al. 2022 ] . TeaserFigure TeaserFigure",
+    "rel_png": "figures/gaussian_splatting_siggraph23.png",
+    "width_px": 842,
+    "height_px": 193
+  },
+  {
+    "slug": "dust3r_cvpr24",
+    "arxiv": "2312.14132",
+    "venue": "CVPR 2024",
+    "short": "DUSt3R",
+    "title": "DUSt3R: Geometric 3D Vision Made Easy",
+    "caption": "Figure 1 . Overview : Given an unconstrained image collection, i.e . a set of photographs with unknown camera poses and intrinsics, our proposed method DUSt3R outputs a set of corresponding pointmaps , from which we can straightforwardly recover a variety of geometric quantities normally difficult to estimate all at once, such as the camera parameters, pixel correspondences, depthmaps, and fully-consistent 3D reconstruction. Note that DUSt3R also works for a single input image ( e.g . achieving in this case monocular reconstruction). We also show qualitative examples on the DTU, Tanks and Temples and ETH-3D datasets [ 1 , 51 , 108 ] obtained without known camera parameters. For each sample, from left to right : input image, colored point cloud, and rendered with shading for a better view of the underlying geometry.",
+    "rel_png": "figures/dust3r_cvpr24.png",
+    "width_px": 1280,
+    "height_px": 791
+  },
+  {
+    "slug": "cambrian1_neurips24",
+    "arxiv": "2406.16860",
+    "venue": "NeurIPS 2024",
+    "short": "Cambrian-1",
+    "title": "Cambrian -1: A Fully Open, Vision-Centric Exploration of Multimodal LLMs",
+    "caption": "Figure 1 : We draw parallels between traditional protocols and the use of MLLMs for evaluating visual representations. MLLMs employ visual question answering to address a diverse array of real-world perception tasks. The bottom section highlights the five key pillars studied in Cambrian-1.",
+    "rel_png": "figures/cambrian1_neurips24.png",
+    "width_px": 1280,
+    "height_px": 548
+  },
+  {
+    "slug": "pyramiddrop_cvpr25",
+    "arxiv": "2410.17247",
+    "venue": "CVPR 2025",
+    "short": "PyramidDrop",
+    "title": "PyramidDrop: Accelerating Your Large Vision-Language Models via Pyramid Visual Redundancy Reduction",
+    "caption": "Figure 1 : Observatioins about visual redundancy acoross layers. Left: TextVQA performance of LLaVA-1.5 with varying ratio of retained image tokens at different layer. The preserved image tokens are those that receive the highest attention from the text tokens. Right: Visualization of attention map in shallow and deep layers.",
+    "rel_png": "figures/pyramiddrop_cvpr25.png",
+    "width_px": 1280,
+    "height_px": 574
+  },
+  {
+    "slug": "fastv_eccv24",
+    "arxiv": "2403.06764",
+    "venue": "ECCV 2024 (Oral)",
+    "short": "FastV",
+    "title": "An Image is Worth 1/2 Tokens After Layer 2: Plug-and-PLay Acceleration for VLLM Inference",
+    "caption": "Figure 1: The Efficiency/Performance trade-off curve of FastV. The x-axis stands for the theoretical FLOPs reduction ratio under different FastV configurations. The y-axis stands for performance under different settings, we report the average scores of {Nocaps (Cider), Flickr30k (Cider), A-OKVQA (Acc), MMMU (Acc)}. We can see that FastV can achieve 45% FLOPs reduction with nearly no performance loss for different models.",
+    "rel_png": "figures/fastv_eccv24.png",
+    "width_px": 1280,
+    "height_px": 640
+  },
+  {
+    "slug": "llava_neurips23",
+    "arxiv": "2304.08485",
+    "venue": "NeurIPS 2023 (Oral)",
+    "short": "LLaVA",
+    "title": "Visual Instruction Tuning",
+    "caption": "Figure 1 : LLaVA network architecture.",
+    "rel_png": "figures/llava_neurips23.png",
+    "width_px": 788,
+    "height_px": 284
+  }
+]

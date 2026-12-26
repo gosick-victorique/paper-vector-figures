@@ -1,115 +1,90 @@
-# 双评委信息隔离盲审、AI 痕迹打分与角色分流协议（`visual-first-v2` — 支持 `teaser` 与 `method_overview`）
+# 角色分流评审协议：多候选人工拍板 + 选定后正交精修（`v0.33.0`）
 
-本流程默认用于**初始初版图稿**或**明确要求大修/重构的图稿**；常规局部微调无需重复调用双评委（除非用户明确要求复审）。两位评委必须由**两个物理隔离输入的独立子代理/子进程**并发执行，主绘图代理严禁自评冒充或提前在材料中塞入“设计意图标准答案”。
+> **核心分流原则（`v0.33.0` — 全面废除无字剪影看图猜谜 `Label-Off Silhouette` 与 `blind_visual_reader`）**：
+> 无论是 **首页 Teaser 图（`Figure 1`）** 还是 **方法概览流程图（`Figure 2/3`）**，宏观骨架与视觉审美均采用 **“先一次性渲染 2–3 版不同构图供用户拍板，选定后再做精准后置评委精修”**：
+> - **`figure_role: "teaser"`（首页开篇 Teaser 图）—— 多版人工择优 + 选定后 1 个整图 AI 痕迹评委（`adversarial_turing_critic`）**：
+>   1. 客观隔离红线靠代码（`T31` 三重隔离：禁内部机制剧透、禁点名对比论文、禁实验跑分图表）。
+>   2. 渲染 **2–3 版兼具高饱和图像与黑盒攻防叙事/拼贴节奏的候选图** 供用户挑选。
+>   3. 用户选定后，**仅运行 1 个无规则 AI 痕迹评委（`adversarial_turing_critic ≤ 25`）** 消除脚本化矢量微痕迹。
+> - **`figure_role: "method_overview"`（方法概览 / 架构流程图 `Figure 2/3`）—— 多版宏观骨架择优 + 选定后 2 个正交评委（`scientific_topology_auditor` + `adversarial_turing_critic`）**：
+>   1. **彻底废除无字剪影盲猜（`Label-Off Silhouette`）**：禁止为了凑“无字自足率”把简单权重与投影算子画成十几个让人猜哑谜的简笔画小摆件；允许使用 `2–4` 个克制的浅色阶段分区框收纳 `(a)–(d)`，鼓励保留与正文公式/伪代码一致的原子变量符号（$x, \delta_t, u_t, A_m, \theta_j, \mathcal{L}_t, g_{m,t}, \Pi_x, x^{\mathrm p}$），并由 `check_svg.py` 强制校验前向损失流与反向梯度更新流的语义区分（`T32`）。
+>   2. 一次性渲染 **2–3 版不同宏观拓扑骨架**（如横向四阶段分区流水线 vs. 上层主循环+下层双核心几何机理放大框 vs. 统一单支路+多分支均衡汇合架构）供用户挑选。
+>   3. 用户选定其中一版骨架后，并发运行 **2 个职责完全正交的独立评委**：
+>      - **`scientific_topology_auditor`（科学拓扑与符号一致性核对）**：对照论文方法章节与算法伪代码，仅核查 **① 前向特征/损失流与反向梯度 $\nabla_\delta$/更新流是否清晰区分且无因果倒置**、**② 共享流程与多分支逻辑是否准确无残缺**、**③ 画布原子符号与数值示例是否与正文严格一致**（严禁要求往画布补塞次要超参小摆件或长公式墙）；
+>      - **`adversarial_turing_critic`（整图与微观脚本图元 AI 痕迹评委）**：零内部规则输入，对照顶会方法原图板不仅检查宏观框套框、胶囊标签与花哨彩虹配色，**更必须逐处放大严查微观程序化 SVG 痕迹**（如叠图双层同心灰框描边瑕疵、按钮内硬塞迷你饼图/斜棍挂件、无轴阶梯小柱子架在 T 型抽头与 90° 电路折线上、立方体下方倒退 Z 字折返斜箭头、2D 雷达靶心同心椭圆接 3D 球体的维度割裂、球外小天线、以及窄边距导致的三行碎片断词如 `Focus / map / χ_j`），达标线 `turing_ai_score ≤ 25`。
 
-## 1. 程序级输入隔离（杜绝泄题回音室）
+---
 
-| 分发输入项 | Judge A：`blind_visual_reader`<br>*(packet-blind-visual.md)* | Judge B：`scientific_mechanism_auditor`<br>*(packet-scientific.md)* |
-|---|:---:|:---:|
-| 无字剪影图（`*-silhouette.png`，隐藏 100% 文字与数学符号） | ✓ | — |
-| 校准至真实 `10 pt` 正文比例的版面预览（对 Judge A 隐去解码图注） | ✓ | ✓ |
-| 高清成图 PNG + 目标插入尺寸（`width_mm × height_mm`）+ `figure_role` | ✓ | ✓ |
-| 2–3 张同角色顶会作者原图板（`teaser` 用 `teaser-board-a..d.png`；`method_overview` 用 `board-a..d.png`） | ✓ | — |
-| 最终配套图注（Caption，受职责与长度契约约束） | — *(防止靠文字脑补画面)* | ✓ |
-| 论文原始章节（`teaser` 给 Abstract/Intro/相关实验表；`method_overview` 给 Method/公式） | — | ✓ |
-| 可执行真值账本 `instance.json` + `check_svg.py` 确定性报告 | — | ✓ |
-| **设计者的构图自辩、旧轮次分数、预期标准答案清单** | **严禁提供** | **严禁提供** |
+## 一、Track A：`teaser`（`Figure 1`）选定后单一 AI 痕迹评委协议（`adversarial_turing_critic`）
 
-## 2. “画布—图注—正文—代码”职责分工与 `teaser` / `method_overview` 双轨使命
+### 1. 触发时机与职责红线
+- **触发时机**：在向用户提交 2–3 套通过 `check_svg.py`（`0 errors`）的候选构图、**用户明确选定其中一版（或指定组合方向）之后**执行。
+- **单一纯粹职责（只抓整图 AI 痕迹，绝不越权干涉疏密偏好）**：
+  - **审查焦点**：对照同领域顶会人类作者原图，专门识别**整张图的 AI 生成痕迹 / 程序化 SVG 脚本套路 / 前端网页仪表盘气息**（例如：SaaS 胶囊标签与选中态按钮卡、生硬拼凑的伪矢量剪贴画图标、机器自动避障导致的怪异断词排版、克隆式网页 KPI 抬头、不自然的装饰性线框套路）。
+  - **明确禁区**：**留白/松散并不等于 AI 痕迹足，塞满元素也不等于没有 AI 痕迹！** AI 评委不得以“留白多/紧凑度偏好”代替用户改写选定构图骨架，更不得索要论文内部机制框、数学公式或实验对比图。
 
-> **统一治理定律（`v0.29.0`）**：*Construct Figure 1 around **Problem Pain Point + Core Idea Contrast**—never as a miniature method architecture (`Figure 2/3`), never as a Section-4 qualitative results gallery, and never from UI components. The code verifies the evidence. The paper explains the mathematics. The teaser exposes the pain point and core conceptual shift. The method figure reveals the architecture and mechanism. The experiments section presents qualitative and quantitative results.*
-> - **Teaser 图（`Figure 1`，`figure_role: "teaser"`，默认 `problem_idea_teaser`）**：在 **3–5 秒** 内让零先验读者看清**现有范式的问题痛点（为何失效/冲突/低效）**与**本文的核心思想对比（旧范式 vs 新范式的单一概念转变）**（`P1–P4`），并通过纯白底开放排版的**点睛导读微文案（`E1` 范式锚点与痛点/思想短语、`E2` 受控不变量标题、`E3` 直白状态/现象键，`≤ 44` 词无预警 / `≤ 56` 词硬上限）**实现**不读图注即可独立读懂立题逻辑**；**严禁出现方法架构模块**（编码器/解码器/主干/LoRA/层堆叠/训练流程）与**下游定性结果展示墙**（多任务效果墙、多基线定性对比网格），默认**零公式、极少连线（`≤ 6` 条短连线、`all_wire_ratio ≤ 0.40`）、不强制要求实拍图面积占比**。
-> - **方法概览图（`Figure 2/3`，`figure_role: "method_overview"`）**：在 **15–45 秒** 内让读者通过真实图像块、物理收缩、空间配对与输出差异看清**内部变换机制与架构流转**（`A1–A9`）；默认**零完整公式或极简原子符号**。
+### 2. 严格物理隔离输入（仅 4 张中性命名 PNG，零内部规则文档）
+向独立 `research` 子代理分发且仅分发以下 4 张图片（严禁提供 `SKILL.md`、`teaser-grammar.md`、`visual-first-v2.json`、SVG 源码或论文正文）：
+1. `image_1.png`：用户选定候选图的高清成图；
+2. `image_2.png`：嵌入真实 `10 pt` 双栏论文版面比例的预览图；
+3. `image_3.png`：Step-0 自动检索生成的零批注同领域顶会人类 `Figure 1` 参考板（`turing_domain_peers.png`）；
+4. `image_4.png`：跨顶会零批注人类原图参考板（`turing-ref-board-*.png`）。
 
-| ID | `figure_role: "teaser"`（首页开篇 Teaser 图 · 问题痛点 + 核心思想对比）强制使命与红线 | `figure_role: "method_overview"`（方法概览图）强制使命与红线 |
-|---|---|---|
-| `blind_visual_reader` | **三通联合盲读对照重构（`Label-Off` + `Label-On, Caption-Off` + `AI-Trace`）+ 防串台审查**<br>1. **Pass 1 — 3 秒无字剪影盲读（`visual_self_sufficiency ≥ 80`）**：先仅凭 `*-silhouette.png` 判断受控对象/场景/几何是什么、哪一侧呈现出明显的问题痛点（冲突、阻塞、伪影、盲区或冗余）、另一侧呈现怎样的核心范式转变；<br>2. **Pass 2 — 无图注独立命题读解（`Caption-Free Standalone Clarity`）**：在不给标题与图注的前提下阅读成图，检验纯白底 `E1–E3` 导读微文案是否让首次翻开论文第 1 页的读者一次读懂三件事——**(a) 现有方法在什么受控条件下暴露痛点**、**(b) 本文的核心思想对比究竟改变了哪一个关键假设/原则**、**(c) 为何该对比公平且直击要害**；同时**严查串台病灶**：在默认 `problem_idea_teaser` 下，若画面出现**方法架构模块**（如主干网络/编码器/解码器/LoRA/层块/训练流程）或**下游定性结果展示墙**（如分类/检测/分割多任务结果图、多基线效果图阵列），必须标记为 `major` 或 `critical` 缺陷；<br>3. **Pass 3 — 对照 `teaser-board-a..c.png`（*Registers ViT*, *Masked MDM*, *Consistency Models*, *Diffusion Policy*, *FlashAttention-3*, *AlphaEdit*）抓 AI 海报病灶（`ai_trace_score ≤ 25`）**：严查 `❌/✅` 裁判徽章、感叹号宣传词（`SOTA!`/`Collapse!`）、`>10` 词带句号解说长句、剪贴画图标、浅色 Bento KPI 卡片墙、缩微架构流程图、无基准虚浮大数字。 | **无字剪影机制重构（`visual_self_sufficiency ≥ 80`）+ 感知 AI 痕迹打分（`ai_trace_score ≤ 25`）+ 方法原图板校准**<br>1. 先只看 `*-silhouette.png` 重构核心物理动作（数量收缩、排序截断、替身跳接、保存细节块强弱差异）；再看无图注成图复述单对象追踪链（`tracked_object_trace`）；<br>2. 对照 `board-a..d.png`（*VGGT*, *PyramidDrop*, *ToMe*, *SAM 2*）严查公式拐杖、UI 圆角胶囊、浅色底板大卡、四格条形码伪特征 `[||||]` 与 90° 虚线电路绕线。 |
-| `scientific_mechanism_auditor` | **立题痛点保真 & 受控对照诚实性审计 + 双硬禁令（严禁索要架构与定性结果）+ AI 痕迹独立打分（`≤ 25`）**<br>1. **核对痛点与核心对比的忠实度**：对照论文 Abstract/Introduction 核查图上呈现的现有方法痛点是否真实准确（未编造稻草人基线）、旧范式与核心思想的受控条件是否公平一致；若含任何诊断数值或观察数据，逐项与论文及 `instance.json` 核对；<br>2. **媒介诚实性审计**：核查示意几何/状态/诊断遮罩是否已在图注中诚实声明为 `illustrative`（未冒充模型推理输出）；<br>3. **双重硬禁令（Anti-Architecture & Anti-Results-Gallery）**：**(a) 严禁要求在 Teaser 中补画方法架构、网络层/编码器/解码器/LoRA、内部模块流水线或任何数学公式**（这些属于 Figure 2/3）；**(b) 在默认 `problem_idea_teaser` 下，严禁要求在 Teaser 中补充多任务下游定性效果图或完整实验对比表**（这些属于 Section 4）！若图稿自身泄露了方法架构模块或定性结果墙，反而应将其判定为 `major` 定位串台问题。 | **现象级科学保真审计 + 严禁索要画布公式 + AI 痕迹独立复核**<br>1. 对照论文方法章节、`instance.json` 与图注核对剪枝计数、排序、相似度配对、指针接力与恢复强度是否严格自洽；<br>2. **严禁要求往画布补写公式推导**：只要画面视觉关系忠实无误，缺少正式代数方程绝非缺陷；若有局部歧义，必须建议通过图像块身份、几何对齐或视觉关联改进；<br>3. 核查自然照片空间参照诚实声明与 60–110 词图注契约。 |
-
-## 3. 感知 AI 痕迹打分标尺（`ai_trace_score`，0–100，越低越好）
-
-两类图统一采用 6 项权重表（`0–4` 级严重度，`ai_trace_score = round(100 * Σ(w_k * s_k / 4))`）。注意：**受控科学对照所必需的同图注册重复（如 *SparseVLM* / *Registers ViT* 在同一照片上对比不同任务条件）属于实验控制，绝不得误判为模板机械重复！**
-
-| 分项指标（key） | 权重 | `method_overview` 审查重点 | `teaser` 审查重点 |
-|---|---:|---|---|
-| `notation_dependency` | **20%** | 用公式/角标代替图像与几何变换 | 用公式或希腊字母赋值（`α=0`）替代可见现象对比 |
-| `template_ui_residue` | **20%** | 圆角小胶囊、按钮徽章、浅色 Bento 分区卡 | Bento KPI 仪表盘、`❌/✅` 勾叉墙、营销徽章卡片 |
-| `synthetic_object_repetition` | **20%** | 四格条形码 `[||||]` 或同质伪特征块 | 剪贴画图标、假热力图、无真实照片/数据的空洞色块 |
-| `connector_routing_artificiality` | **15%** | 90° 虚线绕行总线、跨半张图飞线 | 把 Figure 3 压进 Figure 1 的缩微流程图与多余箭头 |
-| `editorial_over_explanation` | **15%** | 防御性括号补丁、说明书式散文标签 | 感叹号宣传语（`Collapse!`/`SOTA!`）、`>10` 词解说句、有框横幅口号（注：纯白底无框 `E1–E3` `4–8` 词现象/冲突导读短语属顶会正统制图工艺，记 `0` 分不扣分） |
-| `mechanical_visual_rhythm` | **10%** | 等大圆角框机械平铺、缺乏焦点层级 | 缺乏主次尺度的网格卡片堆砌（受控同图实验不扣分） |
-
-| `ai_trace_score` 区间 | 等级判定 | 迭代动作硬规则 |
-|---:|---|---|
-| **0 – 15** | 顶级人工出版制图质感（如 *VGGT* / *Depth Anything V2* / *ToMe* 代表作） | 极佳，直接通过 |
-| **16 – 25** | 干净专业的顶会插图，程序生成痕迹极轻微 | **达标通过（PASS 门槛 `≤ 25`）** |
-| **26 – 45** | 可看出程序/AI 脚本痕迹、局部模板感或海报感 | **硬性拦截（MUST REVISE），执行去 AI 化减法重绘** |
-| **46 – 100** | 严重流程图模板感、公式墙或 SaaS 营销海报感 | **退回推倒重排构图，严禁仅做局部挪移修补** |
-
-## 4. 四维出版质量标尺（0–100，越高越好）
-
-对 `aesthetics`（美观）、`professionalism`（专业工艺与诚实标注）、`method_explanation`（在 `method_overview` 下评判**机制视觉解释力**；在 `teaser` 下评判 **`claim_communication` 核心发现与科学论证传达力**）、`richness`（有效视觉现象与定量证据丰富度——绝不奖励堆砌公式、箭头或装饰框）按 `0–100` 打分。
-
-## 5. 独立评委输出 JSON 结构
-
-每位评委最多返回 **3–4 项**最关键问题（只要存在 `critical`/`major`，或 `ai_trace_score > 25`，或 `blind_visual_reader` 的 `visual_self_sufficiency < 80`，`verdict` **必须**为 `revise`）。在 `teaser` 角色下，`blind_reading.tracked_object_trace` 记录**跨受控面板与定量条的对比追踪链（`contrast_trace`）**：
-
+### 3. 输出 JSON 结构（`adversarial_turing_critic.json`）与单评委聚合
 ```json
 {
-  "judge_id": "blind_visual_reader",
-  "revision": "case-teaser-r1",
-  "viewed_image": "/absolute/path/case-teaser-r1.png",
-  "evidence_read": ["case-teaser-r1-silhouette.png", "case-teaser-r1-blind-page.png", "case-teaser-r1.png", "teaser-board-a-same-input-contrast.png", "teaser-board-b-phenomenon-plus-metric.png"],
-  "first_impression": "10pt 真实版面比例下的 3 秒第一视觉印象、白底呼吸感与人类顶会 Teaser 质感判断",
-  "ai_trace_audit": {
-    "ai_trace_score": 16,
-    "visual_self_sufficiency": 85,
-    "criteria": {
-      "notation_dependency": {"severity": 0, "note": "零公式，靠同图空间掩码与反向长短条传达"},
-      "template_ui_residue": {"severity": 0, "note": "纯白底无卡片、无胶囊、无勾叉徽章"},
-      "synthetic_object_repetition": {"severity": 1, "note": "真实注册图像样本与局部细节图例"},
-      "connector_routing_artificiality": {"severity": 0, "note": "零流程连线，全靠共轴对齐"},
-      "editorial_over_explanation": {"severity": 1, "note": "仅保留简短定量读数"},
-      "mechanical_visual_rhythm": {"severity": 1, "note": "上方大幅视觉对照与下方紧凑反转条主次分明"}
-    }
-  },
-  "blind_reading": {
-    "visual_thesis": "先写 3 秒无字剪影看懂的受控对比与反转发现，再写完整无图注图命题",
-    "tracked_object_trace": "从共享输入到不同条件下的空间变化面板，再到下方共轴对齐定量条的完整对照链",
-    "anchor_comparison": "与 SparseVLM Fig.1、Depth Anything V2 Fig.1 等顶会 Teaser 原图的逐项对比",
-    "uncertain_relations": []
-  },
-  "dimensions": {
-    "aesthetics": {"score": 86, "reason": "评分依据", "evidence": ["具体视觉观察"]},
-    "professionalism": {"score": 86, "reason": "评分依据", "evidence": ["版面比例与数据条精度证据"]},
-    "method_explanation": {"score": 87, "reason": "核心发现与跨任务冲突论证传达力依据", "evidence": ["受控对比与偏好反转证据"]},
-    "richness": {"score": 87, "reason": "评分依据", "evidence": ["真实摄影空间对比与双任务实验证据"]}
-  },
-  "strengths": ["必须保留的核心优点"],
-  "issues": [],
-  "preserve": ["下一轮严禁破坏的已有视觉优势"],
-  "verdict": "ready"
+  "judge": "adversarial_turing_critic",
+  "protocol_version": "0.24.0",
+  "assessable": true,
+  "candidate_image_sha256": "<image_1.png 的小写 SHA-256>",
+  "turing_ai_score": 15,
+  "summary": "10pt 真实论文版面下的整图人工出版自然度与 AI 痕迹总体判断",
+  "observations": [
+    "具体可定位的 AI / 脚本模板痕迹观察，或与同领域人类顶会原图自然度一致的视觉证据"
+  ]
 }
 ```
+- **达标门槛与聚合命令**：`turing_ai_score ≤ 25`（`0–15` 为纯正顶会人工制图质感，`16–25` 为极轻微脚本规整感、达标通过，`> 25` 必须针对指出的 AI 痕迹做减法精修并复核）。
+- 运行单评委聚合校验（无需 `blind_visual_reader.json` 或 `scientific_mechanism_auditor.json`）：
+  ```powershell
+  python scripts/aggregate_jury.py <jury_dir> --revision <rev> --image <final.png> --validation <final-validation.json> --role teaser
+  ```
+  当 `scene.validate()`、`check_svg.py`（`0 errors`）与 `turing_ai_score ≤ 25`（SHA-256 哈希一致）同时满足时，`aggregate_jury.py` 输出 `"protocol": "teaser-single-ai-judge-v0.32"`, `"publication_ready": true`。
 
-## 6. 无规则图灵对抗否决门（`adversarial_turing_critic` — 打破古德哈特规则回音室，`v0.24.0`）
+---
 
-当评委与作者共享同一份内部规则手册（`SKILL.md` / `teaser-grammar.md`）时，极易发生**古德哈特定律失灵**——图稿清空了手册列出的第一代病灶（胶囊框、底色卡、公式墙），却用“隐形网页 KPI 抬头、圆角照片缩略图、12 顶点伪分割三角、无轴网页进度条、微型象形猜谜图标”拼出人眼一秒识破的**第二代前端仪表盘式 SVG**，而规则内评委仍给出高分。
+## 二、Track B：`method_overview`（`Figure 2/3` 方法流程图）选定后正交双评委协议（`v0.33.0`）
 
-为此，在 `problem_idea_teaser`（默认 Teaser 配置）、`pure_visual_teaser`、`empirical_hybrid_teaser`、`scientific_teaser`（或启用 `--require-turing`）下，必须额外运行**第三位完全不接触任何内部规则文档的独立图灵对抗评委 `adversarial_turing_critic`**：
-- **严格允许的唯一输入（仅 4 张图，零规则文本）**：
-  1. `image_1.png`：候选图稿（使用中性文件名，不暴露轮次或内部代号）；
-  2. `image_2.png`：嵌入真实 `10 pt` 论文版面比例的候选预览图；
-  3. `image_3.png` 与 `image_4.png`：**剔除了一切 `Move:` 教学批注的纯顶会人类原图参考板**（`turing-ref-board-a.png`, `turing-ref-board-b.png`）。
-- **严格禁止提供的输入**：严禁提供 `SKILL.md`、`teaser-grammar.md`、`jury-review.md`、`visual-first-v2.json`、SVG 源码、旧轮次分数或任何“允许的微文案槽位/原语清单”。
-- **输出结构（`adversarial_turing_critic.json`）与一票否决权**：输出 `turing_ai_score`（`0–100`，`0` = 与人类研究者发表在顶会的自然论文图视觉不可区分，`100` = 强烈机器模板感）及局部可观察对比证据 `observations` 与 `candidate_image_sha256`。**该分数严禁与常规评委分数求平均**：只要 `turing_ai_score > 25`（或缺失/哈希过期），`aggregate_jury.py` 必须一票否决（`publication_ready = false`）。
+在用户从 2–3 套候选宏观骨架中选定一版后，由**两个职责完全正交的独立 `research` 子代理**并发执行：
 
-## 7. 硬门槛聚合与停止条件（`scripts/aggregate_jury.py`）
+### 1. 程序级输入与职责隔离
 
-`publication_ready` 必须**同时**满足：
-1. 确定性硬检查通过（`scene_validation.passed == true` 且 `check_svg.py` 在对应 profile 下 `0 errors`，含 `T24` 二阶检查）；
-2. `unresolved_critical == 0` 且 `unresolved_major == 0`，双评委均返回 `verdict == "ready"`；
-3. **AI 痕迹硬门槛通过**：`ai_trace_score` 均值 **`≤ 25`**（在 `teaser` 角色下，**两位评委各自均须 `≤ 25`**；在 `method_overview` 下单评委最高 `≤ 30`）；
-4. **无规则图灵对抗一票否决门通过**（`problem_idea_teaser` / `pure_visual_teaser` / `empirical_hybrid_teaser` / `scientific_teaser` 或 `--require-turing` 下强制）：独立零规则 `adversarial_turing_critic` 的 **`turing_ai_score ≤ 25`** 且图像 SHA-256 哈希一致；
-5. **纯视觉自解释硬门槛通过**：`blind_visual_reader` 的 `visual_self_sufficiency` **`≥ 80`**，且 `uncertain_relations` 为空（`0` 未决核心视觉歧义）；
-6. 四维总均分 `≥ 80`、各维均值 `≥ 75`、`method_explanation`（Teaser 下为发现传达力）均值 `≥ 80`。
+| 分发输入项 / 审查边界 | Judge 1：`scientific_topology_auditor` | Judge 2：`adversarial_turing_critic` |
+|---|:---:|:---:|
+| 选定候选高清成图（`image_1.png`）+ `10 pt` 双栏版面预览（`image_2.png`） | ✓ | ✓ |
+| 论文方法章节（Section 3/4 + `Algorithm` 伪代码）+ `instance.json` + 图注 | ✓ | **严禁提供** |
+| 顶会人类方法原图参考板（`board-b/c.png` + `turing-ref-board-*.png`） | — | ✓ |
+| `SKILL.md` / 内部规则 JSON / SVG 源码 / 无字剪影图 | **严禁提供** | **严禁提供** |
+
+### 2. 输出 JSON 结构与聚合门禁（`aggregate_jury.py --role method_overview`）
+- **`scientific_topology_auditor.json`**：
+  ```json
+  {
+    "judge": "scientific_topology_auditor",
+    "revision": "m_v1_r1",
+    "viewed_image": "outputs/.../fig2.png",
+    "forward_backward_consistent": true,
+    "branch_semantics_consistent": true,
+    "symbol_alignment_consistent": true,
+    "verdict": "ready",
+    "summary": "前向损失计算、反向像素梯度求导与多编码器分支语义同论文第4节及算法1完全一致。",
+    "issues": []
+  }
+  ```
+  *红线约束*：只抓**科学拓扑硬伤**（前反向混淆、分支职责错位、符号与正文冲突、数值失实），严禁要求把标量权重或裁剪算子改画成无字简笔画小摆件。
+- **`adversarial_turing_critic.json`**：与 Track A 相同结构（`protocol_version: "0.24.0"`, `candidate_image_sha256`, `turing_ai_score ≤ 25`, `observations`），专注清除脚本化矢量痕迹、生硬折线与几何相切。
+- **聚合命令**：
+  ```powershell
+  python scripts/aggregate_jury.py <jury_dir> --revision <rev> --image <final.png> --validation <final-validation.json> --role method_overview
+  ```
+  当 `scene.validate()`、`check_svg.py`（`0 errors`，含 `T32`）、`scientific_topology_auditor` 三项布尔拓扑门禁全 `true` 且零 `critical/major` 问题、以及 `turing_ai_score ≤ 25` 同时满足时，输出 `"protocol": "method-topology-plus-turing-v0.33"`, `"publication_ready": true`。

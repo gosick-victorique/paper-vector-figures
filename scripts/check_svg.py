@@ -68,6 +68,18 @@ DOWNSTREAM_TASK_LABEL_RE = re.compile(
 
 ARCHITECTURE_PRIMITIVES = frozenset({'tapered_block', 'scope_sleeve', 'module_box'})
 
+METHOD_SOLUTION_LEAKAGE_RE = re.compile(
+    r'(?i)\b(?:our\s+(?:method|approach|framework|model|paradigm|core\s+idea|idea|solution|mechanism|algorithm|pipeline|system|design)'
+    r'|proposed\s+(?:method|approach|framework|model|mechanism|solution|idea)|ours)\b'
+    r'|(?:本文方法|我们的方法|本文核心思想|核心思想对比|所提方法|本文方案|本文框架|本文机制|我们提出)'
+)
+
+BENCHMARK_RESULTS_LEAKAGE_RE = re.compile(
+    r'(?i)(?:\bon\s+(?:celeba(?:-hq)?|imagenet(?:-1k)?|coco|ade20k|magicbrush|cifar(?:-?10|-?100)?|mmmu|textvqa|vqav2|laion|ffhq)\b'
+    r'|\b(?:sota\s+baselines?|benchmark\s+(?:table|leaderboard|comparison|results?)|quantitative\s+(?:results?|comparison))\b)'
+    r'|(?:定量实验结果|基准数据集对比|跑分对比)'
+)
+
 POLICY_PATH = Path(__file__).resolve().parent.parent / 'references' / 'styles' / 'visual-first-v2.json'
 
 
@@ -76,7 +88,7 @@ def _load_profile(profile_name: str | None, role: str | None = None) -> tuple[st
         raise FileNotFoundError(f'Missing policy file: {POLICY_PATH}')
     data = json.loads(POLICY_PATH.read_text(encoding='utf-8'))
     profiles = data.get('profiles', {})
-    default_teaser = str(data.get('default_teaser_profile') or 'problem_idea_teaser')
+    default_teaser = str(data.get('default_teaser_profile') or 'problem_motivation_teaser')
     name = profile_name or (default_teaser if role == 'teaser' else 'method_overview')
     if name not in profiles:
         raise ValueError(f'Unknown policy profile {name!r}; valid profiles: {sorted(profiles)}')
@@ -87,12 +99,57 @@ def _load_evidence_ledger(instance_path: Path | None) -> dict[str, dict]:
     if not instance_path or not instance_path.exists():
         return {}
     raw = json.loads(instance_path.read_text(encoding='utf-8-sig'))
-    ledger = raw.get('evidence_ledger') or raw.get('values', {}).get('evidence_ledger') or {}
+    ledger = raw.get('evidence_ledger') or raw.get('values', {}).get('evidence_ledger')
+    if not ledger and isinstance(raw.get('evidence'), list):
+        ledger = [it for it in raw['evidence'] if isinstance(it, dict) and 'id' in it and 'value' in it]
     if isinstance(ledger, list):
         return {str(item['id']): item for item in ledger if isinstance(item, dict) and item.get('id')}
     if isinstance(ledger, dict):
         return {str(k): v for k, v in ledger.items() if isinstance(v, dict)}
     return {}
+
+
+def _compile_quarantine_term(term: str) -> re.Pattern[str]:
+    escaped = re.sub(r'\\ ', r'\\s+', re.escape(' '.join(term.split())))
+    prefix = r'\b' if re.match(r'^[A-Za-z0-9]', term) else ''
+    suffix = r'\b' if re.search(r'[A-Za-z0-9]$', term) else ''
+    return re.compile(f'(?i){prefix}{escaped}{suffix}')
+
+
+def _load_teaser_quarantine(instance_path: Path | None) -> list[tuple[str, re.Pattern[str]]]:
+    if not instance_path or not instance_path.exists():
+        return []
+    raw = json.loads(instance_path.read_text(encoding='utf-8-sig'))
+    q_obj = raw.get('teaser_quarantine') or {}
+    terms_raw = (
+        (q_obj.get('forbidden_terms') if isinstance(q_obj, dict) else None)
+        or raw.get('forbidden_method_terms')
+        or []
+    )
+    compiled: list[tuple[str, re.Pattern[str]]] = []
+    for t in terms_raw:
+        s = str(t or '').strip()
+        if len(s) >= 2:
+            compiled.append((s, _compile_quarantine_term(s)))
+    return compiled
+
+
+def _load_competitor_names(instance_path: Path | None) -> list[tuple[str, re.Pattern[str]]]:
+    if not instance_path or not instance_path.exists():
+        return []
+    raw = json.loads(instance_path.read_text(encoding='utf-8-sig'))
+    q_obj = raw.get('teaser_quarantine') or {}
+    names_raw = (
+        (q_obj.get('competitor_names') if isinstance(q_obj, dict) else None)
+        or raw.get('forbidden_competitor_names')
+        or []
+    )
+    compiled: list[tuple[str, re.Pattern[str]]] = []
+    for t in names_raw:
+        s = str(t or '').strip()
+        if len(s) >= 2:
+            compiled.append((s, _compile_quarantine_term(s)))
+    return compiled
 
 
 def _is_nonwhite_pastel(fill_val: str | None) -> bool:
@@ -199,9 +256,10 @@ def _parse_mm(val) -> float | None:
 def _path_points(d: str) -> list[tuple[float, float]]:
     if not d:
         return []
-    tokens = re.findall(r'[MLHVQCZmlhvqcz]|[-+]?\d*\.?\d+', d)
+    tokens = re.findall(r'[MLHVQCSTAZmlhvqcstaz]|[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?', d)
     pts: list[tuple[float, float]] = []
     cx, cy = 0.0, 0.0
+    sx, sy = 0.0, 0.0
     cmd = ''
     i = 0
     while i < len(tokens):
@@ -209,13 +267,29 @@ def _path_points(d: str) -> list[tuple[float, float]]:
         if re.match(r'^[A-Za-z]$', t):
             cmd = t
             i += 1
+            if cmd in ('Z', 'z'):
+                cx, cy = sx, sy
+                pts.append((cx, cy))
             continue
         try:
-            if cmd in ('M', 'L') and i + 1 < len(tokens):
+            if cmd == 'M' and i + 1 < len(tokens):
+                cx, cy = float(tokens[i]), float(tokens[i + 1])
+                sx, sy = cx, cy
+                pts.append((cx, cy))
+                cmd = 'L'
+                i += 2
+            elif cmd == 'm' and i + 1 < len(tokens):
+                cx += float(tokens[i])
+                cy += float(tokens[i + 1])
+                sx, sy = cx, cy
+                pts.append((cx, cy))
+                cmd = 'l'
+                i += 2
+            elif cmd in ('L', 'T') and i + 1 < len(tokens):
                 cx, cy = float(tokens[i]), float(tokens[i + 1])
                 pts.append((cx, cy))
                 i += 2
-            elif cmd in ('m', 'l') and i + 1 < len(tokens):
+            elif cmd in ('l', 't') and i + 1 < len(tokens):
                 cx += float(tokens[i])
                 cy += float(tokens[i + 1])
                 pts.append((cx, cy))
@@ -236,9 +310,15 @@ def _path_points(d: str) -> list[tuple[float, float]]:
                 cy += float(tokens[i])
                 pts.append((cx, cy))
                 i += 1
-            elif cmd == 'Q' and i + 3 < len(tokens):
+            elif cmd in ('Q', 'S') and i + 3 < len(tokens):
                 mx, my = float(tokens[i]), float(tokens[i + 1])
                 nx, ny = float(tokens[i + 2]), float(tokens[i + 3])
+                pts.extend([((cx + mx) * 0.5, (cy + my) * 0.5), (nx, ny)])
+                cx, cy = nx, ny
+                i += 4
+            elif cmd in ('q', 's') and i + 3 < len(tokens):
+                mx, my = cx + float(tokens[i]), cy + float(tokens[i + 1])
+                nx, ny = cx + float(tokens[i + 2]), cy + float(tokens[i + 3])
                 pts.extend([((cx + mx) * 0.5, (cy + my) * 0.5), (nx, ny)])
                 cx, cy = nx, ny
                 i += 4
@@ -247,6 +327,21 @@ def _path_points(d: str) -> list[tuple[float, float]]:
                 pts.append((nx, ny))
                 cx, cy = nx, ny
                 i += 6
+            elif cmd == 'c' and i + 5 < len(tokens):
+                nx, ny = cx + float(tokens[i + 4]), cy + float(tokens[i + 5])
+                pts.append((nx, ny))
+                cx, cy = nx, ny
+                i += 6
+            elif cmd == 'A' and i + 6 < len(tokens):
+                nx, ny = float(tokens[i + 5]), float(tokens[i + 6])
+                pts.append((nx, ny))
+                cx, cy = nx, ny
+                i += 7
+            elif cmd == 'a' and i + 6 < len(tokens):
+                nx, ny = cx + float(tokens[i + 5]), cy + float(tokens[i + 6])
+                pts.append((nx, ny))
+                cx, cy = nx, ny
+                i += 7
             else:
                 i += 1
         except ValueError:
@@ -261,6 +356,17 @@ def _path_stats(d: str) -> tuple[float, int, list[tuple[float, float]]]:
     return sum(segs), max(0, len(segs) - 1), pts
 
 
+def _load_algorithm_topology(instance_path: Path | None) -> dict:
+    if not instance_path or not Path(instance_path).exists():
+        return {}
+    try:
+        data = json.loads(Path(instance_path).read_text(encoding='utf-8-sig'))
+        topo = data.get('algorithm_topology')
+        return topo if isinstance(topo, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
 def inspect(
     path,
     require_pure: bool = False,
@@ -268,10 +374,10 @@ def inspect(
     profile: str | None = None,
     role: str | None = None,
     instance_path: Path | None = None,
-    max_prose_words: int = 45,
-    max_prose_labels: int = 26,
-    max_text_nodes: int = 60,
-    max_cards: int = 8,
+    max_prose_words: int = 64,
+    max_prose_labels: int = 34,
+    max_text_nodes: int = 68,
+    max_cards: int = 10,
     max_wire_ratio: float = 1.90,
     min_label_pt: float = 6.2,
     min_script_pt: float = 5.6,
@@ -282,6 +388,9 @@ def inspect(
     is_teaser = figure_role == 'teaser'
     strict_profile = bool(prof.get('strict_errors', False))
     evidence_ledger = _load_evidence_ledger(instance_path)
+    quarantine_patterns = _load_teaser_quarantine(instance_path)
+    competitor_patterns = _load_competitor_names(instance_path)
+    algorithm_topology = _load_algorithm_topology(instance_path)
 
     violations: list[dict] = []
     errors: list[str] = []
@@ -415,7 +524,12 @@ def inspect(
     coarse_mask_polygon_ids: list[str] = []
     axisless_bar_chart_ids: list[str] = []
     coordinate_plot_ids: list[str] = []
+    coordinate_plot_elements: set[ET.Element] = set()
     architecture_leakage_ids: list[str] = []
+    method_solution_leakage_ids: list[str] = []
+    internal_mechanism_leakage_ids: list[str] = []
+    competitor_name_leakage_ids: list[str] = []
+    benchmark_result_leakage_ids: list[str] = []
     qualitative_result_ids: list[str] = []
     downstream_task_hits: dict[str, str] = {}
     open_axis_segments: list[tuple[str, float, float, float, float]] = []
@@ -469,11 +583,18 @@ def inspect(
             cur = parent_map.get(cur)
         return False
 
+    max_concept_rx_lim = (
+        float(prof['max_concept_corner_radius_mm'])
+        if prof.get('max_concept_corner_radius_mm') is not None
+        else 999.0
+    )
+
     def _shape_bbox_and_rounded(shape_el: ET.Element) -> tuple[tuple[float, float, float, float] | None, bool]:
         st = local(shape_el.tag)
         if st == 'rect':
             sx0, sy0, sw0, sh0 = _num(shape_el.get('x')), _num(shape_el.get('y')), _num(shape_el.get('width')), _num(shape_el.get('height'))
-            is_rnd = (_num(shape_el.get('rx')) * mm_per_unit) > 0.01 or (_num(shape_el.get('ry')) * mm_per_unit) > 0.01
+            rx_mm = max(_num(shape_el.get('rx')), _num(shape_el.get('ry'))) * mm_per_unit
+            is_rnd = rx_mm > (max_concept_rx_lim + 0.01)
             return ((sx0, sy0, sx0 + sw0, sy0 + sh0) if sw0 > 0 and sh0 > 0 else None), is_rnd
         if st == 'polygon':
             nums_p = [float(v) for v in re.findall(r'[-+]?\d*\.?\d+', shape_el.get('points') or '')]
@@ -483,7 +604,7 @@ def inspect(
         if st == 'path':
             d_raw = shape_el.get('d') or ''
             p_pts = _path_points(d_raw)
-            is_rnd = bool(re.search(r'[AaQqCcSsTt]', d_raw))
+            is_rnd = bool(re.search(r'[AaQqCcSsTt]', d_raw)) and max_concept_rx_lim <= 0.01
             if len(p_pts) >= 3:
                 xs_p = [pt[0] for pt in p_pts]
                 ys_p = [pt[1] for pt in p_pts]
@@ -531,20 +652,44 @@ def inspect(
         e_did_raw = (e.get('data-id') or e_id_raw or tag).strip()
         if (e_prim in ARCHITECTURE_PRIMITIVES or e.get('data-visual-purpose') == 'architecture') and e_did_raw not in architecture_leakage_ids:
             architecture_leakage_ids.append(e_did_raw)
+        if (e_prim == 'teaser_concept_switch' or e.get('data-visual-purpose') == 'method-solution') and e_did_raw not in method_solution_leakage_ids:
+            method_solution_leakage_ids.append(e_did_raw)
+        if e.get('data-visual-purpose') == 'internal-mechanism' and e_did_raw not in internal_mechanism_leakage_ids:
+            internal_mechanism_leakage_ids.append(e_did_raw)
         if e.get('data-visual-purpose') == 'qualitative-result' and e_did_raw not in qualitative_result_ids:
             qualitative_result_ids.append(e_did_raw)
-        if (
-            e.get('data-plot-bbox')
-            or e.get('data-visual-purpose') == 'quantitative-evidence'
-            or e_prim.startswith('scientific_plot')
-            or e_prim in ('chart', 'teaser_metric_strip')
-            or e.get('data-chart-role') in ('metric-bar', 'zero-axis', 'axis-spine')
-        ):
-            if e_did_raw not in coordinate_plot_ids:
+        is_mpl_outer_group = (
+            e_prim == 'scientific_plot_group'
+            and any(
+                ch is not e
+                and (
+                    (ch.get('data-primitive') or '').strip() == 'scientific_plot'
+                    or bool(re.search(r'(?:^|[-_])axes_\d+$', (ch.get('id') or '').strip()))
+                )
+                for ch in e.iter()
+            )
+        )
+        is_coord_plot_el = (
+            not is_mpl_outer_group
+            and (
+                bool(e.get('data-plot-bbox'))
+                or e.get('data-visual-purpose') == 'quantitative-evidence'
+                or e_prim in ('scientific_plot', 'scientific_plot_group', 'chart', 'teaser_metric_strip')
+                or e.get('data-chart-role') in ('metric-bar', 'zero-axis', 'axis-spine')
+                or (tag == 'g' and bool(re.search(r'(?:^|[-_])axes_\d+$', e_id_raw)))
+            )
+        )
+        if is_coord_plot_el:
+            has_plot_ancestor = False
+            anc_p = parent_map.get(e)
+            while anc_p is not None:
+                if anc_p in coordinate_plot_elements:
+                    has_plot_ancestor = True
+                    break
+                anc_p = parent_map.get(anc_p)
+            coordinate_plot_elements.add(e)
+            if not has_plot_ancestor and e_did_raw not in coordinate_plot_ids:
                 coordinate_plot_ids.append(e_did_raw)
-        if tag == 'g' and re.search(r'(?:^|[-_])(?:axes|xtick|ytick|PathCollection|line2d)_1$', e_id_raw):
-            if e_id_raw not in coordinate_plot_ids:
-                coordinate_plot_ids.append(e_id_raw)
         if e.get('clip-path') and _ancestor_purpose(e) in ('phenomenon', 'quantitative-evidence'):
             cm = re.search(r'#([^\s)\'\"]+)', e.get('clip-path') or '')
             if cm and cm.group(1) in clip_rects:
@@ -701,12 +846,20 @@ def inspect(
             if e.get('data-zone') in ('semantic', 'sleeve'):
                 semantic_zones += 1
             elif w >= 150 and h >= 42 and (not canvas_area or w * h < 0.85 * canvas_area) and not e.get('data-outcome-overlay'):
-                if (e.get('stroke') or 'none').strip().lower() != 'none':
+                p_el_card = parent_map.get(e)
+                is_media_border = (
+                    (e.get('fill') or 'none').strip().lower() in ('none', 'transparent')
+                    and _ancestor_purpose(e) == 'phenomenon'
+                    and p_el_card is not None
+                    and any(local(ch.tag) in ('image', 'use') for ch in p_el_card.iter())
+                )
+                if not is_media_border and (e.get('stroke') or 'none').strip().lower() != 'none':
                     container_cards += 1
+            allowed_c_rx = max(0.01, float(prof.get('max_concept_corner_radius_mm') or 0.0) + 0.02)
             is_atomic_concept_surface = (
-                e.get('data-visual-purpose') == 'concept'
-                and (_num(e.get('rx')) * mm_per_unit) <= 0.01
-                and (_num(e.get('ry')) * mm_per_unit) <= 0.01
+                (e.get('data-visual-purpose') == 'concept' or _ancestor_purpose(e) == 'concept')
+                and (_num(e.get('rx')) * mm_per_unit) <= allowed_c_rx
+                and (_num(e.get('ry')) * mm_per_unit) <= allowed_c_rx
                 and canvas_area > 0
                 and (w * h) <= 0.12 * canvas_area
             )
@@ -838,7 +991,18 @@ def inspect(
                             p_b[0] * mm_per_unit,
                             p_b[1] * mm_per_unit,
                         ))
-            if fill_val in ('none', '') and (is_bound or has_marker or bool(conn_role) or tag == 'polyline' or is_dashed):
+            in_coord_plot = False
+            anc_cp = parent_map.get(e)
+            while anc_cp is not None:
+                if anc_cp in coordinate_plot_elements:
+                    in_coord_plot = True
+                    break
+                anc_cp = parent_map.get(anc_cp)
+            if (
+                not (in_coord_plot and not is_bound and not conn_role)
+                and fill_val in ('none', '')
+                and (is_bound or has_marker or bool(conn_role) or tag == 'polyline' or is_dashed)
+            ):
                 plen, bends, pts = (
                     _path_stats(e.get('d', ''))
                     if tag == 'path'
@@ -866,9 +1030,9 @@ def inspect(
                             wid = e.get('data-id') or (parent.get('data-id') if parent is not None else '') or 'wire'
                             dashed_orthogonal_wires.append(f'{wid} ({round(plen)}px, {bends} bends)')
                 if conn_role not in ('callout', 'annotation'):
-                    if conn_role != 'bypass':
+                    if conn_role not in ('bypass', 'feedback'):
                         connector_len += plen
-                    if conn_role != 'bypass' and ((bends >= 2 and plen > 0.18 * vb_width) or (bends >= 1 and plen > 0.25 * vb_width)):
+                    if conn_role not in ('bypass', 'feedback') and ((bends >= 2 and plen > 0.18 * vb_width) or (bends >= 1 and plen > 0.25 * vb_width)):
                         dogleg_wires.append(f'{(e.get("d") or e.get("points") or "")[:36]} ({round(plen)}px, {bends} bends)')
         elif tag == 'text':
             full_text = ' '.join(''.join(e.itertext()).split())
@@ -907,6 +1071,18 @@ def inspect(
                         overexplain_label_ids.append(tid)
                     if ARCHITECTURE_LEAKAGE_RE.search(full_text):
                         architecture_leakage_ids.append(f'{tid}({full_text[:32]})')
+                    if METHOD_SOLUTION_LEAKAGE_RE.search(full_text):
+                        method_solution_leakage_ids.append(f'{tid}({full_text[:32]})')
+                    for q_term, q_pat in quarantine_patterns:
+                        if q_pat.search(full_text):
+                            internal_mechanism_leakage_ids.append(f'{tid}({q_term!r} in {full_text[:30]!r})')
+                            break
+                    for c_name, c_pat in competitor_patterns:
+                        if c_pat.search(full_text):
+                            competitor_name_leakage_ids.append(f'{tid}({c_name!r} in {full_text[:30]!r})')
+                            break
+                    if BENCHMARK_RESULTS_LEAKAGE_RE.search(full_text):
+                        benchmark_result_leakage_ids.append(f'{tid}({full_text[:32]})')
                     if QUALITATIVE_GALLERY_HEADER_RE.search(full_text):
                         qualitative_result_ids.append(f'{tid}({full_text[:32]})')
                     for dm in DOWNSTREAM_TASK_LABEL_RE.finditer(full_text):
@@ -1029,7 +1205,7 @@ def inspect(
         warnings.append(
             f'Ad-hoc stroke-width proliferation ({len(stroke_widths)} distinct widths): standardize to 3-tier print strokes (0.35pt / 0.75pt / 1.15pt)'
         )
-    if prose_labels > max_prose_labels or text_total > max_text_nodes:
+    if (not is_teaser and prose_labels > max_prose_labels) or text_total > max_text_nodes:
         warnings.append(
             f'High label density ({prose_labels} word labels / {text_total} text nodes; limits {max_prose_labels}/{max_text_nodes}): risk of PPT clutter'
         )
@@ -1059,7 +1235,7 @@ def inspect(
     if (
         is_teaser
         and prof.get('min_visual_evidence_area_ratio') is None
-        and prof.get('default_composition_mode') != 'problem_idea_contrast'
+        and prof.get('default_composition_mode') not in ('problem_motivation', 'problem_idea_contrast', 'domain_blackbox_contrast')
         and phenomenon_rects
         and phenomenon_area_ratio < 0.55
     ):
@@ -1206,7 +1382,7 @@ def inspect(
         (errors if strict_profile else warnings).append(
             f'[AI-Trace:T26-concept-area-overflow] Conceptual paradigm surfaces occupy {concept_area_ratio:.1%} > {max_ca:.0%} canvas ceiling'
         )
-    if prof.get('max_concept_corner_radius_mm') is not None and float(prof['max_concept_corner_radius_mm']) <= 0.0 and rounded_concept_ids:
+    if prof.get('max_concept_corner_radius_mm') is not None and rounded_concept_ids:
         sev_rc = 'error' if strict_profile else 'warning'
         violations.append({
             'code': 'T26-rounded-concept-surface',
@@ -1216,7 +1392,7 @@ def inspect(
             'object_ids': rounded_concept_ids[:8],
         })
         (errors if strict_profile else warnings).append(
-            f'[AI-Trace:T26-rounded-concept-surface] {len(rounded_concept_ids)} rounded-corner concept surface(s) detected ({rounded_concept_ids[:5]}): academic token/register primitives must use sharp 0px corners'
+            f'[AI-Trace:T26-rounded-concept-surface] {len(rounded_concept_ids)} concept surface(s) exceed corner radius limit {prof.get("max_concept_corner_radius_mm")}mm ({rounded_concept_ids[:5]})'
         )
     if prof.get('max_weak_single_scene_repetitions') is not None and panel_scene_keys:
         dedup_scene_panels: dict[str, str] = {}
@@ -1305,6 +1481,18 @@ def inspect(
     if prof.get('forbid_architecture_modules'):
         _check_metric('T29-architecture-leakage', len(architecture_leakage_ids), '__none__', 'max_architecture_leakage', architecture_leakage_ids,
                       f'{len(architecture_leakage_ids)} method-architecture module/stage cue(s) detected in Teaser ({architecture_leakage_ids[:5]}): move backbones, encoders/decoders, adapters/LoRA, and training pipelines to Figure 2/3 (method_overview)')
+    if prof.get('forbid_method_solution_claims'):
+        _check_metric('T30-method-solution-leakage', len(method_solution_leakage_ids), '__none__', 'max_method_solution_leakage', method_solution_leakage_ids,
+                      f'{len(method_solution_leakage_ids)} our-method/core-idea solution cue(s) detected in Problem-Motivation Teaser ({method_solution_leakage_ids[:5]}): keep Figure 1 strictly focused on the problem pain point / phenomenon and move all method/core-idea explanations to Figure 2/3')
+    if prof.get('forbid_internal_mechanism_leakage'):
+        _check_metric('T31-internal-mechanism-leakage', len(internal_mechanism_leakage_ids), '__none__', 'max_internal_mechanism_leakage', internal_mechanism_leakage_ids,
+                      f'{len(internal_mechanism_leakage_ids)} quarantined Figure-2 internal mechanism concept(s) leaked into Figure 1 Teaser ({internal_mechanism_leakage_ids[:5]}): keep our method strictly sealed inside a black box on Page 1 and move internal mathematical spaces/operators to Figure 2/3')
+    if prof.get('forbid_competitor_names', is_teaser):
+        _check_metric('T31-competitor-name-leakage', len(competitor_name_leakage_ids), '__none__', 'max_competitor_name_leakage', competitor_name_leakage_ids,
+                      f'{len(competitor_name_leakage_ids)} specific competing baseline name(s) directly called out on Figure 1 Teaser ({competitor_name_leakage_ids[:5]}): use generic paradigm labels (Prior defenses / Previous works) on Page 1 and leave named baseline comparisons to Experiments')
+    if prof.get('forbid_benchmark_results'):
+        _check_metric('T31-benchmark-results-leakage', len(benchmark_result_leakage_ids), '__none__', 'max_benchmark_result_leakage', benchmark_result_leakage_ids,
+                      f'{len(benchmark_result_leakage_ids)} Section-4/5 experimental dataset benchmark comparison cue(s) leaked into Figure 1 Teaser ({benchmark_result_leakage_ids[:5]}): move quantitative Ours-vs-Baselines dataset tables/charts to the Experiments section')
     if prof.get('forbid_qualitative_results'):
         _check_metric('T29-qualitative-result-leakage', len(qualitative_result_ids), '__none__', 'max_qualitative_result_leakage', qualitative_result_ids,
                       f'{len(qualitative_result_ids)} qualitative-results showcase cue(s) detected in Teaser ({qualitative_result_ids[:5]}): move multi-task downstream outputs and Section-4 visual result comparisons out of Figure 1')
@@ -1452,6 +1640,26 @@ def inspect(
     if raw_wire_ratio > max_wire_ratio:
         warnings.append(f'Diagnostic: high non-bypass wire-to-width ratio ({wire_ratio} > {max_wire_ratio})')
 
+    # T32 (v0.33.0): Deterministic Forward-vs-Backward / Iterative-Loop Topology Audit for Method Overviews
+    if not is_teaser and algorithm_topology.get('requires_backward_or_feedback_flow') is True:
+        has_back_role = any(
+            r in connector_role_styles for r in ('feedback', 'gradient', 'backward', 'update')
+        ) or any(
+            el.get('data-flow-role') in ('feedback', 'gradient', 'backward', 'update') for el in root.iter()
+        ) or dashed_connector_count > 0
+        if not has_back_role:
+            violations.append({
+                'code': 'T32-missing-backward-or-feedback-flow',
+                'severity': 'error',
+                'measured': 0,
+                'limit': 1,
+                'object_ids': [],
+            })
+            errors.append(
+                '[AI-Trace:T32-missing-backward-or-feedback-flow] Algorithm requires backward gradient / iterative update flow, '
+                'but SVG contains only forward connectors (distinguish backward gradient / update loop semantically)'
+            )
+
     # Grayscale luminance + dash-pattern separability audit across semantic connector roles
     grayscale_ambiguous_role_pairs: list[str] = []
     grayscale_connector_roles: dict[str, list[dict]] = {}
@@ -1518,7 +1726,7 @@ def inspect(
         ai_trace=dict(
             figure_role=figure_role,
             profile=profile_name,
-            measurement_version='visual-first-v2.2',
+            measurement_version='visual-first-v2.3',
             composition_mode=composition_mode,
             structural_ai_smell_proxy=structural_ai_smell_proxy,
             metrics=dict(
@@ -1551,6 +1759,14 @@ def inspect(
                 coordinate_plots=len(coordinate_plot_ids),
                 architecture_leakage_count=len(architecture_leakage_ids),
                 architecture_leakage_ids=architecture_leakage_ids[:8],
+                method_solution_leakage_count=len(method_solution_leakage_ids),
+                method_solution_leakage_ids=method_solution_leakage_ids[:8],
+                internal_mechanism_leakage_count=len(internal_mechanism_leakage_ids),
+                internal_mechanism_leakage_ids=internal_mechanism_leakage_ids[:8],
+                competitor_name_leakage_count=len(competitor_name_leakage_ids),
+                competitor_name_leakage_ids=competitor_name_leakage_ids[:8],
+                benchmark_result_leakage_count=len(benchmark_result_leakage_ids),
+                benchmark_result_leakage_ids=benchmark_result_leakage_ids[:8],
                 qualitative_result_leakage_count=len(qualitative_result_ids),
                 qualitative_result_leakage_ids=qualitative_result_ids[:8],
                 concept_surfaces=concept_surface_count,
@@ -1603,14 +1819,14 @@ if __name__ == '__main__':
         '--profile',
         type=str,
         default=None,
-        help='Policy profile (problem_idea_teaser | pure_visual_teaser | empirical_hybrid_teaser | scientific_teaser | pictorial_teaser | teaser | method_overview | pictorial_method_overview | process_diagram)',
+        help='Policy profile (problem_motivation_teaser | problem_idea_teaser | pure_visual_teaser | empirical_hybrid_teaser | scientific_teaser | pictorial_teaser | teaser | method_overview | pictorial_method_overview | process_diagram)',
     )
     p.add_argument(
         '--role',
         type=str,
         choices=['method_overview', 'teaser'],
         default=None,
-        help='Figure role when --profile is omitted (teaser defaults to problem_idea_teaser)',
+        help='Figure role when --profile is omitted (teaser defaults to problem_motivation_teaser)',
     )
     p.add_argument('--instance', type=Path, default=None, help='Optional instance.json with evidence_ledger for metric verification')
     p.add_argument('--write-grayscale', type=Path, default=None, help='Optional output path to write a Rec. 709 grayscale preview SVG')

@@ -1,0 +1,68 @@
+[
+  {
+    "slug": "instructpix2pix_cvpr23",
+    "arxiv": "2211.09800",
+    "venue": "CVPR 2023 (Highlight)",
+    "short": "InstructPix2Pix",
+    "title": "InstructPix2Pix: Learning to Follow Image Editing Instructions",
+    "caption": "Figure 1 . Given an image and an instruction for how to edit that image, our model performs the appropriate edit. Our model does not require full descriptions for the input or output image, and edits images in the forward pass without per-example inversion or fine-tuning.",
+    "rel_png": "figures/instructpix2pix_cvpr23.png",
+    "width_px": 1280,
+    "height_px": 650
+  },
+  {
+    "slug": "controlnet_iccv23",
+    "arxiv": "2302.05543",
+    "venue": "ICCV 2023 (Best Paper)",
+    "short": "ControlNet",
+    "title": "Adding Conditional Control to Text-to-Image Diffusion Models",
+    "caption": "Figure 1: Controlling Stable Diffusion with learned conditions. ControlNet allows users to add conditions like Canny edges (top), human pose (bottom), etc . , to control the image generation of large pretrained diffusion models. The default results use the prompt “a high-quality, detailed, and professional image”. Users can optionally give prompts like the “chef in kitchen”.",
+    "rel_png": "figures/controlnet_iccv23.png",
+    "width_px": 1280,
+    "height_px": 637
+  },
+  {
+    "slug": "prompt2prompt_iclr23",
+    "arxiv": "2208.01626",
+    "venue": "ICLR 2023",
+    "short": "Prompt-to-Prompt",
+    "title": "Prompt-to-Prompt Image Editing with Cross Attention Control",
+    "caption": "Figure 1: Our method provides variety of Prompt-to-Prompt editing capabilities. The user can tune the level of influence of an adjective word (top-left), replace items in the image (top-right), specify a style for an image (bottom-left), or make further refinements over the generated image (bottom-right). The manipulations are infiltrated through the cross-attention mechanism of the diffusion model without the need for any specifications over the image pixel space.",
+    "rel_png": "figures/prompt2prompt_iclr23.png",
+    "width_px": 1019,
+    "height_px": 565
+  },
+  {
+    "slug": "sdedit_iclr22",
+    "arxiv": "2108.01073",
+    "venue": "ICLR 2022",
+    "short": "SDEdit",
+    "title": "SDEdit: Guided Image Synthesis and Editing with Stochastic Differential Equations",
+    "caption": "Figure 1: Stochastic Differential Editing (SDEdit) is a unified image synthesis and editing framework based on stochastic differential equations. SDEdit allows stroke painting to image, image compositing, and stroke-based editing without task-specific model training and loss functions.",
+    "rel_png": "figures/sdedit_iclr22.png",
+    "width_px": 1096,
+    "height_px": 472
+  },
+  {
+    "slug": "var_neurips24",
+    "arxiv": "2404.02905",
+    "venue": "NeurIPS 2024 (Best Paper)",
+    "short": "VAR (Next-Scale AR)",
+    "title": "Visual Autoregressive Modeling: Scalable Image Generation via Next-Scale Prediction",
+    "caption": "Figure 1: Generated samples from Visual AutoRegressive (VAR) transformers trained on ImageNet . We show 512 × \\times 512 samples (top), 256 × \\times 256 samples (middle), and zero-shot image editing results (bottom).",
+    "rel_png": "figures/var_neurips24.png",
+    "width_px": 1280,
+    "height_px": 662
+  },
+  {
+    "slug": "marigold_cvpr24",
+    "arxiv": "2312.02145",
+    "venue": "CVPR 2024 (Oral / Best Paper Finalist)",
+    "short": "Marigold",
+    "title": "Repurposing Diffusion-Based Image Generators for Monocular Depth Estimation",
+    "caption": "Figure 1 . We present Marigold, a diffusion model and associated fine-tuning protocol for monocular depth estimation. Its core principle is to leverage the rich visual knowledge stored in modern generative image models. Our model, derived from Stable Diffusion and fine-tuned with synthetic data, can zero-shot transfer to unseen datasets, offering state-of-the-art monocular depth estimation results.",
+    "rel_png": "figures/marigold_cvpr24.png",
+    "width_px": 1280,
+    "height_px": 616
+  }
+]

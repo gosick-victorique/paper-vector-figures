@@ -1,0 +1,57 @@
+[
+  {
+    "slug": "dora_icml24",
+    "arxiv": "2402.09353",
+    "venue": "ICML 2024 (Oral)",
+    "short": "DoRA",
+    "title": "DoRA: Weight-Decomposed Low-Rank Adaptation",
+    "caption": "Figure 1: An overview of our proposed DoRA, which decomposes the pre-trained weight into magnitude and direction components for fine-tuning, especially with LoRA to efficiently update the direction component. Note that | | ⋅ | | c ||\\cdot||_{c} denotes the vector-wise norm of a matrix across each column vector.",
+    "rel_png": "figures/dora_icml24.png",
+    "width_px": 952,
+    "height_px": 684
+  },
+  {
+    "slug": "mamba_colm24",
+    "arxiv": "2312.00752",
+    "venue": "COLM 2024",
+    "short": "Mamba",
+    "title": "Mamba: Linear-Time Sequence Modeling with Selective State Spaces",
+    "caption": "Figure 1 : ( Overview .) Structured SSMs independently map each channel (e.g. D = 5 D=5 ) of an input x x to output y y through a higher dimensional latent state h h (e.g. N = 4 N=4 ). Prior SSMs avoid materializing this large effective state ( D ​ N DN , times batch size B B and sequence length L L ) through clever alternate computation paths requiring time-invariance: the ( Δ , 𝑨 , 𝑩 , 𝑪 ) (\\Delta,\\bm{A},\\bm{B},\\bm{C}) parameters are constant across time. Our selection mechanism adds back input-dependent dynamics, which also requires a careful hardware-aware algorithm to only materialize the expanded states in more efficient levels of the GPU memory hierarchy.",
+    "rel_png": "figures/mamba_colm24.png",
+    "width_px": 1280,
+    "height_px": 485
+  },
+  {
+    "slug": "vllm_sosp23",
+    "arxiv": "2309.06180",
+    "venue": "SOSP 2023",
+    "short": "PagedAttention (vLLM)",
+    "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+    "caption": "Figure 1 . Left: Memory layout when serving an LLM with 13B parameters on NVIDIA A100. The parameters (gray) persist in GPU memory throughout serving. The memory for the KV cache (red) is (de)allocated per serving request. A small amount of memory (yellow) is used ephemerally for activation. Right: vLLM smooths out the rapid growth curve of KV cache memory seen in existing systems ( NVIDIA, 2023a ; Yu et al., 2022 ) , leading to a notable boost in serving throughput.",
+    "rel_png": "figures/vllm_sosp23.png",
+    "width_px": 1280,
+    "height_px": 720
+  },
+  {
+    "slug": "awq_mlsys24",
+    "arxiv": "2306.00978",
+    "venue": "MLSys 2024 (Best Paper)",
+    "short": "AWQ",
+    "title": "AWQ",
+    "caption": "Figure 1 . We introduce AWQ , a versatile weight quantization method for LLM. To implement AWQ, we developed TinyChat to deploy 4-bit quantized LLMs into various edge platforms, achieving a 3-4 × \\times performance boost compared to FP16. Notably, we’ve also manufactured a TinyChat computer , powered by TinyChat, which contains an NVIDIA Jetson Orin Nano with only 8GB of memory and 15W power consumption. Demo: https://youtu.be/z91a8DrfgEw .",
+    "rel_png": "figures/awq_mlsys24.png",
+    "width_px": 1280,
+    "height_px": 450
+  },
+  {
+    "slug": "speculative_icml23",
+    "arxiv": "2211.17192",
+    "venue": "ICML 2023",
+    "short": "Speculative Decoding",
+    "title": "Fast Inference from Transformers via Speculative Decoding",
+    "caption": "Figure 1: Our technique illustrated in the case of unconditional language modeling. Each line represents one iteration of the algorithm. The green tokens are the suggestions made by the approximation model (here, a GPT-like Transformer decoder with 6M parameters trained on lm1b with 8k tokens) that the target model (here, a GPT-like Transformer decoder with 97M parameters in the same setting) accepted, while the red and blue tokens are the rejected suggestions and their corrections, respectively. For example, in the first line the target model was run only once, and 5 tokens were generated.",
+    "rel_png": "figures/speculative_icml23.png",
+    "width_px": 1280,
+    "height_px": 320
+  }
+]

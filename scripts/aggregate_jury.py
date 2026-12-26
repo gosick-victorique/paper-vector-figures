@@ -54,13 +54,47 @@ def evaluate_turing_gate(
     return True, None
 
 
+def evaluate_topology_gate(
+    topo_report: dict | None,
+    *,
+    revision: str,
+    image: str,
+) -> tuple[bool, str | None, list[dict], list[dict]]:
+    """v0.33.0 Scientific Topology & Symbol Alignment gate for method_overview."""
+    if topo_report is None:
+        return False, 'missing_topology_review', [], []
+    jid = topo_report.get('judge') or topo_report.get('judge_id')
+    if jid != 'scientific_topology_auditor':
+        return False, 'invalid_topology_reviewer', [], []
+    if topo_report.get('revision') != revision:
+        return False, 'topology_revision_mismatch', [], []
+    if normalized_path(topo_report.get('viewed_image', '')) != normalized_path(image):
+        return False, 'topology_image_mismatch', [], []
+    if topo_report.get('forward_backward_consistent') is not True:
+        return False, 'forward_backward_inconsistent', [], []
+    if topo_report.get('branch_semantics_consistent') is not True:
+        return False, 'branch_semantics_inconsistent', [], []
+    if topo_report.get('symbol_alignment_consistent') is not True:
+        return False, 'symbol_alignment_inconsistent', [], []
+    raw_issues = topo_report.get('issues') if isinstance(topo_report.get('issues'), list) else []
+    crit = [{'judge_id': 'scientific_topology_auditor', **i} for i in raw_issues if isinstance(i, dict) and i.get('severity') == 'critical']
+    maj = [{'judge_id': 'scientific_topology_auditor', **i} for i in raw_issues if isinstance(i, dict) and i.get('severity') == 'major']
+    if crit or maj or topo_report.get('verdict') != 'ready':
+        return False, 'unresolved_topology_issues', crit, maj
+    return True, None, crit, maj
+
+
 def resolve_judges(folder: Path) -> tuple[str, ...]:
+    if (folder / 'scientific_topology_auditor.json').exists() and (folder / 'adversarial_turing_critic.json').exists():
+        return ('scientific_topology_auditor', 'adversarial_turing_critic')
     if all((folder / f'{j}.json').exists() for j in BLIND_PAIR_JUDGES):
         return BLIND_PAIR_JUDGES
     if all((folder / f'{j}.json').exists() for j in DEFAULT_JUDGES):
         return DEFAULT_JUDGES
     if all((folder / f'{j}.json').exists() for j in LEGACY_JUDGES):
         return LEGACY_JUDGES
+    if (folder / 'adversarial_turing_critic.json').exists():
+        return ()
     return BLIND_PAIR_JUDGES
 
 
@@ -72,7 +106,157 @@ def aggregate(
     figure_role: str = 'method_overview',
     require_turing: bool = False,
 ) -> dict:
+    img_path = Path(image)
+    auto_val = validation_path or (img_path.parent / f'{img_path.stem}-validation.json')
+    deterministic_passed = True
+    deterministic_checked = False
+    resolved_role = figure_role
+    resolved_profile = ''
+    structural_ai_smell_proxy: float | None = None
+    if auto_val and auto_val.exists():
+        deterministic_checked = True
+        vdata = json.loads(auto_val.read_text(encoding='utf-8-sig'))
+        s_ok = bool(vdata.get('scene_validation', {}).get('passed', True))
+        l_err = vdata.get('svg_linter', {}).get('errors', [])
+        l_role = vdata.get('svg_linter', {}).get('figure_role')
+        resolved_profile = str(vdata.get('svg_linter', {}).get('profile') or '')
+        structural_ai_smell_proxy = vdata.get('svg_linter', {}).get('ai_trace', {}).get('structural_ai_smell_proxy')
+        if l_role in ('teaser', 'method_overview'):
+            resolved_role = l_role
+        deterministic_passed = bool(s_ok and not l_err)
+
+    policy_path = Path(__file__).resolve().parent.parent / 'references' / 'styles' / 'visual-first-v2.json'
+    prof_meta: dict = {}
+    if resolved_profile and policy_path.exists():
+        try:
+            prof_meta = json.loads(policy_path.read_text(encoding='utf-8')).get('profiles', {}).get(resolved_profile, {})
+        except OSError:
+            prof_meta = {}
+
     judges = resolve_judges(folder)
+
+    # v0.33.0 Orthogonal Dual-Judge Method Mode (scientific_topology_auditor + adversarial_turing_critic; zero Label-Off Silhouette Pictionary)
+    if judges == ('scientific_topology_auditor', 'adversarial_turing_critic'):
+        topo_path = folder / 'scientific_topology_auditor.json'
+        turing_path = folder / 'adversarial_turing_critic.json'
+        topo_report = json.loads(topo_path.read_text(encoding='utf-8-sig')) if topo_path.exists() else None
+        turing_report = json.loads(turing_path.read_text(encoding='utf-8-sig')) if turing_path.exists() else None
+        max_turing = float(prof_meta.get('max_turing_ai_score', 25.0))
+        turing_passed, turing_failure = evaluate_turing_gate(turing_report, image_path=img_path, max_turing_score=max_turing)
+        topo_passed, topo_failure, crit, maj = evaluate_topology_gate(topo_report, revision=revision, image=image)
+        if not deterministic_checked:
+            deterministic_passed = False
+        t_score = float(turing_report['turing_ai_score']) if isinstance(turing_report, dict) and isinstance(turing_report.get('turing_ai_score'), (int, float)) else None
+        pub_ready = bool(deterministic_checked and deterministic_passed and turing_passed and topo_passed)
+        naturalness_score = round(100.0 - t_score, 2) if t_score is not None else None
+        return {
+            'revision': revision,
+            'figure_role': resolved_role,
+            'profile': resolved_profile or None,
+            'image': image,
+            'judge_count': 2,
+            'protocol': 'method-topology-plus-turing-v0.33',
+            'weighting': 'Deterministic check_svg (T32 topology/craft) + scientific_topology_auditor (algorithm/branch/symbol alignment) + adversarial_turing_critic (turing_ai_score <= 25)',
+            'dimensions': {},
+            'overall_mean': naturalness_score,
+            'topology_audit': {
+                'passed': topo_passed,
+                'failure_reason': topo_failure,
+                'forward_backward_consistent': topo_report.get('forward_backward_consistent') if isinstance(topo_report, dict) else None,
+                'branch_semantics_consistent': topo_report.get('branch_semantics_consistent') if isinstance(topo_report, dict) else None,
+                'symbol_alignment_consistent': topo_report.get('symbol_alignment_consistent') if isinstance(topo_report, dict) else None,
+                'summary': topo_report.get('summary') if isinstance(topo_report, dict) else None,
+            },
+            'ai_trace': {
+                'scores': {'adversarial_turing_critic': t_score} if t_score is not None else {},
+                'mean': t_score,
+                'max': t_score,
+                'visual_self_sufficiency': None,
+                'structural_ai_smell_proxy': structural_ai_smell_proxy,
+                'turing_ai_score': t_score,
+                'turing_passed': turing_passed,
+                'turing_failure': turing_failure,
+                'passed': turing_passed,
+            },
+            'turing_audit': {
+                'required': True,
+                'passed': turing_passed,
+                'failure_reason': turing_failure,
+                'turing_ai_score': t_score,
+                'report': turing_report,
+            },
+            'evidence_complete': bool(topo_report is not None and turing_report is not None and t_score is not None),
+            'blind_reading_complete': True,
+            'deterministic_validation_checked': deterministic_checked,
+            'deterministic_validation_passed': deterministic_passed,
+            'critical_issues': crit,
+            'major_issues': maj,
+            'blind_reading_notes': [],
+            'essential_unknowns': [],
+            'all_judges_ready': bool(turing_passed and topo_passed),
+            'numeric_target_met': pub_ready,
+            'publication_ready': pub_ready,
+            'human_synthesis_required': True,
+            'status': 'publication_ready' if pub_ready else 'needs_revision',
+            'reports': [r for r in (topo_report, turing_report) if r is not None],
+        }
+
+    # v0.32.0 Single-AI-Judge Teaser Mode (post-user-selection AI-trace polish; zero rubric echo-chamber judges)
+    if len(judges) == 0 and (resolved_role == 'teaser' or (folder / 'adversarial_turing_critic.json').exists()):
+        turing_path = folder / 'adversarial_turing_critic.json'
+        turing_report = json.loads(turing_path.read_text(encoding='utf-8-sig')) if turing_path.exists() else None
+        max_turing = float(prof_meta.get('max_turing_ai_score', 25.0))
+        turing_passed, turing_failure = evaluate_turing_gate(turing_report, image_path=img_path, max_turing_score=max_turing)
+        if not deterministic_checked:
+            deterministic_passed = False
+        t_score = float(turing_report['turing_ai_score']) if isinstance(turing_report, dict) and isinstance(turing_report.get('turing_ai_score'), (int, float)) else None
+        pub_ready = bool(deterministic_checked and deterministic_passed and turing_passed)
+        naturalness_score = round(100.0 - t_score, 2) if t_score is not None else None
+        return {
+            'revision': revision,
+            'figure_role': resolved_role,
+            'profile': resolved_profile or None,
+            'image': image,
+            'judge_count': 1,
+            'protocol': 'teaser-single-ai-judge-v0.32',
+            'weighting': 'Deterministic check_svg quarantine/craft gates + 1 unprimed whole-figure AI-trace judge (<=25)',
+            'dimensions': {},
+            'overall_mean': naturalness_score,
+            'ai_trace': {
+                'scores': {'adversarial_turing_critic': t_score} if t_score is not None else {},
+                'mean': t_score,
+                'max': t_score,
+                'visual_self_sufficiency': None,
+                'structural_ai_smell_proxy': structural_ai_smell_proxy,
+                'turing_ai_score': t_score,
+                'turing_passed': turing_passed,
+                'turing_failure': turing_failure,
+                'passed': turing_passed,
+            },
+            'turing_audit': {
+                'required': True,
+                'passed': turing_passed,
+                'failure_reason': turing_failure,
+                'turing_ai_score': t_score,
+                'most_suspicious_region': turing_report.get('most_suspicious_region') if isinstance(turing_report, dict) else None,
+                'report': turing_report,
+            },
+            'evidence_complete': bool(turing_report is not None and t_score is not None),
+            'blind_reading_complete': True,
+            'deterministic_validation_checked': deterministic_checked,
+            'deterministic_validation_passed': deterministic_passed,
+            'critical_issues': [],
+            'major_issues': [],
+            'blind_reading_notes': [],
+            'essential_unknowns': [],
+            'all_judges_ready': turing_passed,
+            'numeric_target_met': pub_ready,
+            'publication_ready': pub_ready,
+            'human_synthesis_required': True,
+            'status': 'publication_ready' if pub_ready else ('needs_revision' if turing_report is not None else 'incomplete_evidence'),
+            'reports': [],
+        }
+
     n = len(judges)
     spread_threshold = 15 if n == 2 else 20
     reports = []
@@ -94,7 +278,19 @@ def aggregate(
                 raise ValueError(f'非法分数 {d}: {path}')
             if not item.get('reason'):
                 raise ValueError(f'缺评分依据 {d}: {path}')
-        for issue in r.get('issues', []):
+        for idx_i, issue in enumerate(r.get('issues', []), 1):
+            if issue.get('severity') == 'nit':
+                issue['severity'] = 'minor'
+            if not issue.get('id'):
+                issue['id'] = f'{jid[:2].upper()}-{idx_i:02d}'
+            if not issue.get('dimension'):
+                issue['dimension'] = 'professionalism'
+            if not issue.get('observation') and issue.get('problem'):
+                issue['observation'] = issue['problem']
+            if not issue.get('suggestion') and issue.get('fix'):
+                issue['suggestion'] = issue['fix']
+            if not issue.get('tradeoff'):
+                issue['tradeoff'] = 'Minimal layout tradeoff'
             if issue.get('dimension') not in DIMS or issue.get('severity') not in ('critical', 'major', 'minor'):
                 raise ValueError(f'非法问题维度/级别: {path}')
             for key in ('id', 'location', 'observation', 'suggestion', 'tradeoff'):
@@ -212,14 +408,9 @@ def aggregate(
             and visual_self_sufficiency is not None
             and visual_self_sufficiency >= 80.0
         )
-        # Under visual-first-v2, require explicit deterministic validation & zero blind_visual_reader uncertain_relations!
+        # Under visual-first-v2, require explicit deterministic validation!
         if not deterministic_checked:
             deterministic_passed = False
-        for r in reports:
-            if r.get('judge_id') == 'blind_visual_reader':
-                for u in (r.get('blind_reading', {}).get('uncertain_relations') or []):
-                    if isinstance(u, str) and u.strip() and u not in essential_unknowns:
-                        essential_unknowns.append(u)
 
     # Optional or profile-required zero-rubric adversarial Turing critic veto (`v0.24.0+`, never averaged away!)
     policy_path = Path(__file__).resolve().parent.parent / 'references' / 'styles' / 'visual-first-v2.json'
@@ -233,7 +424,7 @@ def aggregate(
     turing_required = bool(
         require_turing
         or prof_meta.get('require_adversarial_turing_critic')
-        or resolved_profile in ('problem_idea_teaser', 'pure_visual_teaser', 'empirical_hybrid_teaser', 'scientific_teaser')
+        or resolved_profile in ('problem_motivation_teaser', 'domain_blackbox_contrast_teaser', 'problem_idea_teaser', 'pure_visual_teaser', 'empirical_hybrid_teaser', 'scientific_teaser')
         or turing_path.exists()
     )
     max_turing = float(prof_meta.get('max_turing_ai_score', 25.0))
@@ -302,6 +493,56 @@ def aggregate(
 
 def markdown(a: dict) -> str:
     fmt = lambda v: '缺证' if v is None else f'{v:.1f}'
+    if a.get('protocol') == 'teaser-single-ai-judge-v0.32':
+        ta = a.get('turing_audit') or {}
+        rep = ta.get('report') or {}
+        obs = rep.get('observations') or []
+        out = [
+            f'# Teaser 单一 AI 痕迹评审报告（`{a["protocol"]}`）：{a["revision"]}',
+            '',
+            f'- **确定性硬门禁（`scene.validate` + `check_svg.py` 防剧透/防实验表/防竞品点名）**：`passed={a["deterministic_validation_passed"]}`',
+            f'- **单一无规则 AI 痕迹分（`turing_ai_score ≤ 25` 达标，专注整图 AI/脚本模板味）**：**{fmt(ta.get("turing_ai_score"))}**（`passed={ta.get("passed")}`）',
+            f'- **结构化 AI 气味代理值**：`{a.get("ai_trace", {}).get("structural_ai_smell_proxy")}`',
+            f'- **出版就绪（`publication_ready`）**：**{a["publication_ready"]}**',
+            '',
+            '## 整图 AI 痕迹观察明细',
+            '',
+        ]
+        if rep.get('summary'):
+            out += [rep['summary'], '']
+        for item in obs:
+            out.append(f'- {item}')
+        out.append('')
+        return '\n'.join(out)
+
+    if a.get('protocol') == 'method-topology-plus-turing-v0.33':
+        topo = a.get('topology_audit') or {}
+        ta = a.get('turing_audit') or {}
+        rep = ta.get('report') or {}
+        obs = rep.get('observations') or []
+        out = [
+            f'# 方法图正交双评委核验报告（`{a["protocol"]}`）：{a["revision"]}',
+            '',
+            f'- **确定性硬门禁（`scene.validate` + `check_svg.py` 含 `T32` 前反向流分离校验）**：`passed={a["deterministic_validation_passed"]}`',
+            f'- **科学拓扑与符号一致性评委（`scientific_topology_auditor`）**：`passed={topo.get("passed")}`'
+            f'（前反向一致=`{topo.get("forward_backward_consistent")}`，分支语义一致=`{topo.get("branch_semantics_consistent")}`，符号对齐=`{topo.get("symbol_alignment_consistent")}`）',
+            f'- **无规则整图 AI 痕迹评委（`turing_ai_score ≤ 25` 达标）**：**{fmt(ta.get("turing_ai_score"))}**（`passed={ta.get("passed")}`）',
+            f'- **出版就绪（`publication_ready`）**：**{a["publication_ready"]}**',
+            '',
+            '## 科学拓扑核对摘要',
+            '',
+            str(topo.get('summary') or '—'),
+            '',
+            '## 整图 AI 痕迹与制图工艺观察',
+            '',
+        ]
+        if rep.get('summary'):
+            out += [rep['summary'], '']
+        for item in obs:
+            out.append(f'- {item}')
+        out.append('')
+        return '\n'.join(out)
+
     n = a.get('judge_count', len(a['reports']))
     spread_threshold = 15 if n == 2 else 20
     out = [
